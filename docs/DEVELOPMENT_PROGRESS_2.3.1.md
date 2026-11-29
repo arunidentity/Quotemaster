@@ -41,8 +41,8 @@ Unchanged by design: RFQ extraction, OCR, identification, price suggestions, con
 
 | Where | Result |
 |---|---|
-| Windows Server 2022, GitHub Actions, commit `11059b0` (run 46287631824) | **202 tests, 0 failures, 34 skipped** (private reference files); real Tk windows. Packaged self-test OK (database schema v4, RFQ engine, OCR, customers); real-window test OK; installer clean install / upgrade from 2.3.0 / upgrade from 2.2.0 / uninstall / reinstall all PASS (see `INSTALL_AND_UPGRADE_VALIDATION_2.3.1.md` in the release) |
-| Linux, Python 3.12 with Tk on virtual displays of 1024x768 and 1920x1200 | all 38 interface tests pass |
+| Windows Server 2022, GitHub Actions, commit `44965b0` (run 46298997395) | **202 tests, 0 failures, 34 skipped** (private reference files); real Tk windows. Packaged self-test OK (database schema v4, RFQ engine, OCR, customers); real-window test OK; installer clean install / upgrade from 2.3.0 / upgrade from 2.2.0 / uninstall / reinstall all PASS (see `INSTALL_AND_UPGRADE_VALIDATION_2.3.1.md` in the release) |
+| Linux, Python 3.12 with Tk on virtual displays of 1024x768 and 1920x1200 | all 38 interface tests pass on both |
 | Extraction accuracy | development 1522 / 1522, held-out 238 / 238, blind 374 / 376 (99.5 %), unchanged from 2.3.0 |
 
 Real-window findings that were fixed during this cycle (each now has a test):
@@ -50,7 +50,8 @@ Real-window findings that were fixed during this cycle (each now has a test):
 2. Sidebar kept its light colour after switching to dark.
 3. Action bar overflowed at 1280x720 / 150 %; labels now collapse to icons with hover names.
 4. On the real Windows screenshots: items table clipped its last column, the Customers toolbar clipped "Edit", a hint text was not wrapped. All three fixed and covered by the layout matrix.
-5. The Windows build machine has a 1024x768 screen, so the layout test now judges the window size actually obtained.
+5. The Windows build machine has a 1024x768 screen, so the layout test judges the window size actually obtained; strict layout rules apply from 800 logical pixels of width.
+6. A layout feedback loop in the customer picker on narrow windows (zero-weight grid column inside a uniform group) made the interface tests hang on a 1024x768 display; fixed and covered by the same tests.
 
 ## 4. Outstanding defects
 
@@ -62,7 +63,7 @@ See `docs/LIMITATIONS_2.3.1.md` (also attached to the release). Most relevant: v
 
 ## 6. Latest successful build
 
-Release `v2.3.1-ci` (pre-release) on `arunidentity/Quotemaster`, built by the workflow `QuoteMaster Windows build and test`. The 2.3.0 (`v2.3.0-ci`) and 2.2.0 (`v2.2.0-ci`) installers stay published as fallbacks. The exact commit, run link and SHA-256 are in the release notes and in `WINDOWS_BUILD_REPORT_2.3.1.md`.
+Release `v2.3.1-ci` (pre-release) on `arunidentity/Quotemaster`, built by the workflow `QuoteMaster Windows build and test`. The 2.3.0 (`v2.3.0-ci`) and 2.2.0 (`v2.2.0-ci`) installers stay published as fallbacks. The exact commit, run link and SHA-256 (`2fb83967c7153a17a60c4c114272884121f93e39b622817ae6aa395592216b0e`) are in `WINDOWS_BUILD_REPORT_2.3.1.md`. Commit `44965b0` is the build; later commits on the branch only add documents.
 
 ## 7. Installation instructions
 
