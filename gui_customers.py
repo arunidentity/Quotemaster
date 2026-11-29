@@ -285,8 +285,8 @@ class CustomerPicker(tk.Frame):
         self._offer_dismissed = ""
         c = colors()
         self.configure(bg=c[outer])
-        self.columnconfigure(0, weight=1, uniform="pk")
-        self.columnconfigure(1, weight=0, uniform="pk")
+        self.columnconfigure(0, weight=1)
+        self.columnconfigure(1, weight=0)              # no 'uniform' group here: a zero-weight column in one made hint texts feed back into the width
         self.cust_block = tk.Frame(self, bg=c[outer])
         self.attn_block = tk.Frame(self, bg=c[outer])
         self.cust_block.grid(row=0, column=0, sticky="new")
@@ -322,17 +322,25 @@ class CustomerPicker(tk.Frame):
         self.address.var.trace_add("write", lambda *a: self._changed())
         self.info = tk.Label(self.addr_block, bg=c[outer], fg=c["muted"], font=gui_theme.font("small"), anchor="w", justify="left", wraplength=px(420))
         self.info.pack(anchor="w", pady=(px(6), 0), fill="x")
-        self.attn_block.bind("<Configure>", lambda e: self.offer_label.configure(wraplength=max(px(140), e.width - px(12))))
-        self.addr_block.bind("<Configure>", lambda e: self.info.configure(wraplength=max(px(140), e.width - px(12))))
+        self.attn_block.bind("<Configure>", lambda e: self._wrap(self.offer_label, e.width))
+        self.addr_block.bind("<Configure>", lambda e: self._wrap(self.info, e.width))
         W._register(self)
         self.restyle()
 
     # ---- layout / theme
+    @staticmethod
+    def _wrap(label, width):
+        """Wrap a hint text inside its box; ignore tiny changes so a resize can never feed back into itself."""
+        new = max(px(140), width - px(12))
+        if abs(new - int(float(str(label.cget("wraplength")) or 0))) > px(3):
+            label.configure(wraplength=new)
+
     def set_wide(self, wide):
         """Wide: Customer and Attention side by side (full-width card). Narrow: stacked."""
         if wide == self.wide:
             return
         self.wide = wide
+        self.columnconfigure(0, weight=1, uniform="pk" if wide else "")
         self.columnconfigure(1, weight=1 if wide else 0, uniform="pk" if wide else "")
         if wide:
             self.cust_block.grid_configure(row=0, column=0, padx=(0, px(8)))
