@@ -1,0 +1,9 @@
+# Automated test report (what was actually executed)
+**Executed:** 19 Nov 2026, Linux x86_64, Python 3.13, LibreOffice headless for DOCX->PDF render tests. **Not Windows.**
+**Command:** `python3 -W ignore -m unittest discover -s tests -t .` -> **79 tests, OK** (log: `TEST_RESULTS_linux.txt`).
+- 60 inherited V2.0 tests (acceptance T1-T8, NRC/Khalifa/GMSC/Liwa regressions incl. totals read back from the generated DOCX, data layer, learning loop, document hygiene) - all still pass: no regression from the packaging changes.
+- 19 new V2.1 tests: data-folder rules (Windows path computed by a pure function and checked for `C:\Users\<name>\AppData\Local\MILAB\QuoteMaster`; never inside program folder), first-run DB creation, backup-before-migration (backup proves pre-migration state, data kept), damaged DB untouched, restore + safety copy + rejected corrupt backup, retention prunes only automatic backups, legacy DB copied not moved, awkward paths (spaces, #, %), crash log, persisted policy, private report location, converter detection, spec lists only existing resources, no stray writes into the program folder, `--smoke` from source (resources, migration, backup, build Khalifa DOCX with total 13,198.50), `editor.py` compiles.
+- Mutation check (V2.0 code, unchanged logic): 14/14 mutants caught.
+- Static import of `editor.py`/`rfq_*.py` with a stub Tk module (name-resolution only; **not** a GUI test).
+**NOT executed:** PyInstaller build, frozen-exe smoke, Inno compile, installer install/upgrade/uninstall, any Tk window, Word export, Start Menu/desktop shortcuts. The CI workflow automates these on a Windows runner (not yet run).
+**Visual layout:** engine and templates are unchanged from V2.0, so the V2.0 comparison stands (page counts NRC 2/2, Khalifa 3/3, GMSC 2/2, Liwa 2/2; pixel-overlap scores are advisory only; Liwa's reference is a different layout family). It was not re-rendered for 2.1.

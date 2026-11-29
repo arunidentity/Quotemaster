@@ -1,0 +1,11 @@
+# Security / privacy checklist (V2.0)
+- [x] No network calls in the app (stdlib only); no customer data leaves the machine. Optional LLM: not implemented/enabled.
+- [x] Customer DOCX contains no cost, margin, stock, history or audit data (test_docs Hygiene); docProps rewritten so no other customer's title leaks.
+- [x] Internal findings go to a separate `.validation.txt`, never into the customer file.
+- [x] Customer names in history are masked by default.
+- [x] Audit log is hash-chained; tampering detected (test_audit_chain_detects_tampering).
+- [x] Policy (min GP) changes need an authoriser and reason and are logged.
+- [x] Imports are previewed first; per-batch rollback; DB backups before migration.
+- [ ] Approver identity is self-attested (no login). Use an approvers registry/OS accounts for stronger control.
+- [ ] Database file is not encrypted; rely on disk encryption/permissions.
+- [ ] GUI and Windows paths NOT TESTED.

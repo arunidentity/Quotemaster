@@ -1,0 +1,105 @@
+{
+ "meta": {
+  "intro": "Thank you for your enquiry. Please find below our offer.",
+  "trn": "100242769600003",
+  "sign_name": "ARUN VIJAYAN",
+  "sign_detail": "Sales Engineer  |  GSM: 0586222437",
+  "subject": "Supply of laboratory consumables",
+  "title": "",
+  "rfq_ref": "ZIF/RFQ/0007",
+  "rfq_header": "RFQ NO.",
+  "details_order": "date_first",
+  "show_subject": "auto",
+  "customer": "ZETA INDUSTRIES FZE",
+  "address": "Plot 12, Example Free Zone, Sharjah, UAE",
+  "attention": "Mr. Zed Example",
+  "number": "SYN-0001",
+  "date": "01 October 2026",
+  "footer": "ZETA INDUSTRIES FZE",
+  "supplier": "Example Supplier Ltd",
+  "freight": "Included",
+  "warranty": "12 months",
+  "origin": "EU",
+  "delivery": "2 WEEKS FROM CONFIRMED ORDER",
+  "payment": "30 DAYS",
+  "validity": "90 DAYS",
+  "vat": "5"
+ },
+ "items": [
+  {
+   "id": "1",
+   "title": "Reagent bottle, borosilicate glass, 250 mL, with cap",
+   "uom": "pcs",
+   "qty": "10",
+   "row_id": "r1",
+   "offer_role": "main",
+   "status": "priced",
+   "price": "12.50",
+   "catalog": "SYN-RB250",
+   "make": "Examplab",
+   "spec": "",
+   "note": ""
+  },
+  {
+   "id": "2",
+   "title": "Centrifuge tubes, PP, 15 mL, sterile",
+   "uom": "pcs",
+   "qty": "500",
+   "row_id": "r2",
+   "offer_role": "main",
+   "status": "priced",
+   "price": "0.40",
+   "catalog": "SYN-CT15",
+   "make": "Examplab",
+   "spec": "",
+   "note": ""
+  },
+  {
+   "id": "3",
+   "title": "Nitrile gloves, powder-free, size L",
+   "uom": "boxes",
+   "qty": "20",
+   "row_id": "r3",
+   "offer_role": "main",
+   "status": "priced",
+   "price": "18.00",
+   "catalog": "SYN-GL-L",
+   "make": "Examplab",
+   "spec": "",
+   "note": ""
+  }
+ ],
+ "review": "",
+ "reference_test": false,
+ "schema_version": 2,
+ "layout": "family_b",
+ "groups": [],
+ "rfq_lines_expected": [
+  "1",
+  "2",
+  "3"
+ ],
+ "rfq_lines_excluded": [],
+ "workflow": {
+  "state": "DRAFT",
+  "version": 1,
+  "approvals": [],
+  "waivers": [],
+  "acks": [],
+  "snapshot_hash": null,
+  "finalized_at": null
+ },
+ "audit": [],
+ "rfq_source": {
+  "supplied": true,
+  "sha256": "367b12db22809dea4072f1e52c6be535dcbaea234a82490dbe69f0b6f554a179",
+  "received": "2026-11-29T14:03:23+00:00"
+ },
+ "provenance": {
+  "created_from": "new_rfq",
+  "job_id": "77c9b6681ad140fcb507469375fdbda8",
+  "created_at": "2026-11-29T14:03:23+00:00",
+  "standard_terms_confirmed_by_operator": true,
+  "app_version": "2.2.0"
+ }
+}

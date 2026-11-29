@@ -1,0 +1,57 @@
+{
+ "version": "SYNTHETIC-1",
+ "note": "SYNTHETIC labelled cases for the learning-loop regression suite. expected_code=null means: NO verified, sufficient stocked candidate should be proposed.",
+ "suite": [
+  {
+   "id": "S1",
+   "rfq_code": "SYN-1001",
+   "qty": 10,
+   "uom": "PK",
+   "expected_code": "SYN-1001"
+  },
+  {
+   "id": "S2",
+   "rfq_code": "SYN-9999",
+   "qty": 5,
+   "uom": "PK",
+   "expected_code": null
+  },
+  {
+   "id": "S3",
+   "rfq_code": "SYN-1002",
+   "qty": 50,
+   "uom": "PK",
+   "expected_code": null
+  },
+  {
+   "id": "S4",
+   "rfq_code": "SYN-3001",
+   "qty": 5,
+   "uom": "PK",
+   "expected_code": "SYN-3001"
+  }
+ ],
+ "holdout": [
+  {
+   "id": "H1",
+   "rfq_code": "SYN-1003",
+   "qty": 100,
+   "uom": "EA",
+   "expected_code": null
+  },
+  {
+   "id": "H2",
+   "rfq_code": "OLD-7777",
+   "qty": 5,
+   "uom": "PK",
+   "expected_code": "SYN-3001"
+  },
+  {
+   "id": "H3",
+   "rfq_code": "SYN-8888",
+   "qty": 1,
+   "uom": "PK",
+   "expected_code": null
+  }
+ ]
+}

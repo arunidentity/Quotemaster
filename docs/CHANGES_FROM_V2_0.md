@@ -1,0 +1,12 @@
+# Exact source changes V2.0 -> V2.1.0
+Business logic (calc, gates, workflow, pricing, matching, importer rules, learning, document engine) is **unchanged**; the Family B engine differs only in how it finds its template (`ASSET = app_root()/...`). Verified by `diff -r` of the two trees and by the original 60 tests still passing.
+
+**New files:** `qm/paths.py` (app_root vs data_dir; Windows `%LOCALAPPDATA%\MILAB\QuoteMaster`; `QUOTEMASTER_HOME` override), `qm/maintenance.py` (startup self-check, auto-backup before migration, integrity check, verified restore with safety copy, retention of automatic backups only, one-time COPY of a V2.0 source-folder DB, crash log, settings), `qm/converters.py` (Word/LibreOffice detection), `VERSION`, `requirements-build.txt`, `packaging/quotemaster.spec`, `packaging/QuoteMaster.iss`, `packaging/make_icon.py`, `packaging/quotemaster.ico`, `build/build_windows.ps1`, `.github/workflows/windows-build.yml`, `tests/test_v21.py` (19 tests), docs.
+**Changed files:**
+- `qm/legacy_v11.py`: `HERE = app_root()`; PDF export honours `settings.json` `pdf_converter` ("auto"|"libreoffice"), finds LibreOffice in Program Files.
+- `qm/docengine.py`, `qm/db.py`: resource paths via `app_root()`.
+- `qm/policy.py`: `load_policy()` reads `policy.json` from the data folder when present (previously a policy change could never persist).
+- `qm/export.py`: optional `report_dir` so the internal validation report (cost/margin) is written to the private `reports` folder, not beside the customer DOCX. Default (no argument) is unchanged, so the CLI and tests behave as in V2.0.
+- `qm/importer.py`: error text for missing openpyxl no longer tells installed users to `pip install`.
+- `quotemaster.py`: default `--db` = data-folder DB (was `data/...` relative to CWD); new `--version`, `--smoke`, `--gui-smoke`, `--backup`, `--restore`; frozen `--selftest` runs the smoke test; safe stdout/stderr for the windowed build; non-ASCII-safe console.
+- `editor.py`: title shows version; database path = data folder; startup runs migration with auto-backup and reports a damaged DB; one-time COPY of a V2.0 `data\quotemaster.db`; new "Backup / data" button (backup now, restore, shows data folder and PDF converter status); exports send the internal report to the private folder; unexpected errors show a dialog and write a traceback (no job content) to `logs\`; save dialog starts in the data `jobs` folder; CI `--gui-smoke`.

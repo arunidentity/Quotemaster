@@ -1,0 +1,8 @@
+V2.1 database: /tmp/qm-upgrade-demo-will_unt/quotemaster.db schema version 2
+rows before : {'stock_items': 6, 'quote_history': 3, 'invoice_history': 4, 'import_batches': 3, 'corrections': 1, 'audit_log': 3}
+first start of V2.2 -> {'ok': True, 'version': 3, 'message': ''}
+automatic pre-migration backup: quotemaster-20261129-142258-auto-premigrate.db
+rows after  : {'stock_items': 6, 'quote_history': 3, 'invoice_history': 4, 'import_batches': 3, 'corrections': 1, 'audit_log': 3}
+all V2.1 rows preserved: True | integrity: ok | FK violations: 0
+backup is the V2.1 state (schema version 2, 4 invoice lines)
+restore-from-backup test: schema version back to 2

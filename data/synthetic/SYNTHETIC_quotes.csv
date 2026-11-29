@@ -1,0 +1,4 @@
+Quote No,Quote Date,Customer,Line,Requested Code,Offered Code,Brand,Qty,UOM,Unit Price,Currency,Status,Approval
+SYNQ-001,2026-03-10,SYNTHETIC CUSTOMER ONE,1,,SYN-1001,A,10,PK,55.00,AED,quoted,approved
+SYNQ-002,2026-05-02,SYNTHETIC CUSTOMER TWO,1,,SYN-1001,A,5,PK,58.00,AED,quoted,approved
+SYNQ-003,2025-01-02,SYNTHETIC CUSTOMER ONE,1,,SYN-1002,A,5,PK,22.00,AED,quoted,approved

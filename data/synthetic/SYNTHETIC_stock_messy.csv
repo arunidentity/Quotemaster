@@ -1,0 +1,10 @@
+SKU,Make,Description,UOM,Pack Size,On Hand,Reserved,Available,Warehouse,Batch,Expiry,Landed Cost,Cost Currency,Cost Date
+SYN-5001,M,ok row,EA,1,10,0,,WH1,,,1.00,AED,2026-11-01
+SYN-5001,M,ok row,EA,1,10,0,,WH1,,,1.00,AED,2026-11-01
+SYN-5001,M,"same key, different qty",EA,1,99,0,,WH1,,,1.00,AED,2026-11-01
+,M,missing sku,EA,1,10,0,,WH1,,,,,
+SYN-5002,M,negative stock,EA,1,-4,0,,WH1,,,,,
+SYN-5003,M,bad date,EA,1,4,0,,WH1,,31/31/2026,,,
+SYN-5004,M,text qty,EA,1,ten,0,,WH1,,,,,
+SYN-5005,M,fractional pack,EA,2.5,4,0,,WH1,,,,,
+SYN-5006,M,good row after errors,EA,1,7,1,,WH1,,,"2,500.00",AED,01/11/2026
