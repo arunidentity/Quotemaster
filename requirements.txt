@@ -1,0 +1,8 @@
+# Core app: Python 3.10+ standard library only (sqlite3, decimal, zipfile, xml.dom.minidom, tkinter).
+# Optional:
+openpyxl>=3.1      # only for importing .xlsx stock/quote files (CSV needs nothing)
+# Test/QA tooling only (not needed to run the app):
+python-docx
+lxml
+pillow
+numpy

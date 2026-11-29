@@ -1,0 +1,9 @@
+# Build + test environment for the Windows CI (Python 3.12, 64-bit, python.org/actions build that includes Tcl/Tk)
+pyinstaller>=6.6
+openpyxl>=3.1
+pypdf>=4.0
+# test/QA only:
+python-docx
+lxml
+pillow
+numpy
