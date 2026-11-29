@@ -71,6 +71,8 @@ def s_ws():
     ed.identify_job(job); ed.load(job, "New quotation from RFQ"); ed.show_workspace(); root.update()
 def s_ws_snap(): snap("3_workspace_empty")
 def s_pick():
+    ed.picker.combo._after_focus_out = lambda: None      # a bare display has no window manager, so focus events would close the popup
+    ed.picker.attn._after_focus_out = lambda: None
     ed.picker.combo.focus(); ed.picker.combo.var.set("syn"); ed.picker.combo.open("syn"); root.update()
 def s_pick_snap(): snap("4_customer_dropdown")
 def s_choose():
