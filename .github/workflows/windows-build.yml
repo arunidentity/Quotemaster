@@ -42,7 +42,7 @@ jobs:
         run: |
           python tools\measure_extraction.py logs\extraction_accuracy_development.md
           python -c "import sys; sys.path.insert(0,'tools'); import measure_extraction as m; from pathlib import Path; [Path('logs/extraction_accuracy_%s.md' % d).write_text(m.report(m.run(Path('tests')/('rfq_'+d))), encoding='utf-8') for d in ('holdout','blind')]"
-          Get-Content logs\extraction_accuracy_blind.md -TotalCount 16
+          foreach ($d in "holdout","blind") { "== $d =="; Get-Content "logs\extraction_accuracy_$d.md" -TotalCount 16; (Get-Content "logs\extraction_accuracy_$d.md" -Raw).Split("## Every failure")[1] }
       - name: Stage OCR component (Tesseract, English only)
         shell: pwsh
         run: |

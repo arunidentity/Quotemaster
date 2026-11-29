@@ -156,4 +156,6 @@ if __name__ == "__main__":
         out.write_text(text, encoding="utf-8")
     if "--json" in sys.argv:
         Path(sys.argv[sys.argv.index("--json") + 1]).write_text(json.dumps(r, indent=1), encoding="utf-8")
-    print(text[:3000])
+    head = text.split("## Per document")[0]
+    fails = text.split("## Every failure", 1)[1] if "## Every failure" in text else ""
+    print(head + "\nEVERY FAILURE:" + fails)
