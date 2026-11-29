@@ -1,8 +1,9 @@
 """Customer Master (V2.3.1): permanent local customers and their contacts ('Attention / Concerned Person').
 
 * Only the name is mandatory. Everything else may be filled in later.
-* Duplicate detection: EXACT (same name after case / punctuation / spacing normalisation, or same customer code, or same TRN)
-  blocks creation; POSSIBLE (same name once legal suffixes such as LLC / FZE / Ltd are ignored) is reported as a warning.
+* Duplicate detection: EXACT (same name after case / punctuation / spacing normalisation, or same customer code)
+  blocks creation; POSSIBLE (same name once legal suffixes such as LLC / FZE / Ltd are ignored, or the same TRN, which branches and group
+  companies share) is reported as a warning and never merged automatically.
 * Contacts always belong to ONE customer; nothing here ever links a contact to another customer.
 * Bulk import (CSV / Excel) is a two-step operation: preview (nothing written) then commit.
 * No customer data is ever invented or shipped: the database starts empty."""
@@ -108,7 +109,8 @@ def find_duplicates(db, name="", code="", trn="", email="", exclude_id=None, ind
     if _s(code):
         take(ix.by_code.get(_s(code).casefold(), []), "same customer code", exact)
     if _s(trn):
-        take(ix.by_trn.get(_s(trn).replace(" ", ""), []), "same TRN", exact)
+        # a TRN is shared by branches / group companies: it is a reason to REVIEW, never to block or merge
+        take(ix.by_trn.get(_s(trn).replace(" ", ""), []), "same TRN (branch or group company?)", possible)
     if lk and len(lk) >= 3:
         take(ix.by_loose.get(lk, []), "similar name (legal form ignored)", possible)
     return {"exact": exact, "possible": possible}

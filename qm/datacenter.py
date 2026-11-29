@@ -257,6 +257,26 @@ def detect_header_row(rows, profile=None):
     return best
 
 
+def effective_headers(rows, hr):
+    """Header texts of row `hr` (1-based). A BLANK header cell borrows the nearest text in the up-to-3 rows above in the same column, so
+    two-line headings (Tally: 'Particulars' above a blank cell, then 'Quantity / Rate / Value') still map. Non-blank cells are never changed."""
+    if not (0 < hr <= len(rows)):
+        return []
+    out = [as_text(c) or "" for c in rows[hr - 1]]
+    for j, h in enumerate(out):
+        if h:
+            continue
+        for back in (1, 2, 3):
+            if hr - 1 - back < 0:
+                break
+            row = rows[hr - 1 - back]
+            above = as_text(row[j]) if j < len(row) else ""
+            if above and len(above) <= 40 and not re.search(r"\d{1,2}-[A-Za-z]{3}-\d\d", above):    # not a date-range banner
+                out[j] = above
+                break
+    return out
+
+
 def suggest_mapping(profile, headers):
     """{field: column index}. Exact synonym first, then unique word-subset match. Unclear columns stay unmapped."""
     nh = [norm(h) for h in headers]
@@ -360,7 +380,7 @@ def preview(profile_key, path, sheet=None, header_row=None, mapping=None, db=Non
         return {"ok": False, "profile": profile_key, "fatal": p.notes, "valid": [], "errors": [], "total_rows": []}
     rows = rows if rows is not None else read_rows(path, sheet)
     hr = header_row or detect_header_row(rows, p)
-    headers = [as_text(c) or "" for c in (rows[hr - 1] if 0 < hr <= len(rows) else [])]
+    headers = effective_headers(rows, hr)
     mapping = dict(mapping) if mapping is not None else suggest_mapping(p, headers)
     missing = [f.name for f in p.fields if f.required and f.name not in mapping]
     pv = {"ok": True, "profile": profile_key, "file": path.name, "sheet": sheet or "(file)", "header_row": hr, "headers": headers,
@@ -713,17 +733,17 @@ _reg(Profile(
     "stock_items",
     [F("source_product_id", "code", False, ("product id", "item id", "id", "sl no", "s no", "sno"), "Product ID"),
      F("sku", "code", False, ("cat no 2", "cat no", "catalogue no", "catalog no", "catalogue number", "part no", "part number", "item code", "product code", "code"), "Catalogue no. (Cat No 2)"),
-     F("alt_code", "code", False, ("cat no 1", "alias", "alternate code", "alt code", "alias code", "part no 2"), "Alternate code"),
-     F("description", "text", True, ("description", "item description", "name of item", "item name", "particulars", "item", "product", "product name", "name"), "Description"),
+     F("alt_code", "code", False, ("cat no 1", "cat no", "alias", "alternate code", "alt code", "alias code", "part no 2"), "Alternate code"),
+     F("description", "text", True, ("description", "item name1", "item description", "name of item", "item name", "particulars", "item", "product", "product name", "name"), "Description"),
      F("uom", "text", False, ("uom", "unit", "units"), "Unit"),
      F("opening_qty", "dec", False, ("opening quantity", "opening qty", "opening stock", "opening"), "Opening qty"),
      F("qty_in", "dec", False, ("inward quantity", "inwards quantity", "inwards qty", "inward qty", "inwards", "inward", "purchases qty", "received qty"), "Inward qty"),
      F("qty_out", "dec", False, ("outward quantity", "outwards quantity", "outwards qty", "outward qty", "outwards", "outward", "sales qty", "issued qty"), "Outward qty"),
      F("qty_on_hand", "dec", False, ("closing quantity", "closing qty", "closing stock", "closing balance quantity", "closing", "qty on hand", "stock on hand"), "Closing qty (physical)", control=False),
-     F("closing_value", "dec", False, ("closing value", "closing balance value", "stock value", "value"), "Closing value (book)", control=True),
-     F("last_purchase_date", "date", False, ("last purchase date", "last purchased on", "last purchase"), "Last purchase date"),
+     F("closing_value", "dec", False, ("closing value", "closing amt", "closing amount", "closing balance value", "stock value", "value"), "Closing value (book)", control=True),
+     F("last_purchase_date", "date", False, ("last purchase date", "last purch date", "last purchased on", "last purchase"), "Last purchase date"),
      F("last_sale_date", "date", False, ("last sale date", "last sold date", "last sold on", "last sale"), "Last sale date"),
-     F("last_sale_rate", "dec", False, ("last sale rate", "last sold rate", "last sale price", "last selling rate"), "Last sold rate"),
+     F("last_sale_rate", "dec", False, ("last sale rate", "last sold rate", "last sold price", "last sale price", "last selling rate"), "Last sold rate"),
      F("last_sale_customer", "text", False, ("last sale customer", "last sold customer", "last sold to", "last customer"), "Last sold customer")],
     ["sku", "description", "uom", "qty_on_hand", "atp", "qty_reserved", "source_product_id", "alt_code", "opening_qty", "qty_in", "qty_out", "closing_value",
      "last_purchase_date", "last_sale_date", "last_sale_rate", "last_sale_customer", "qty_flag", "dedupe_key", "source_ref", "raw_json"],
@@ -768,11 +788,11 @@ _reg(Profile(
     "sales_mi", "Sales & cost analytics (Sales YTD MI)", "Management sales / recorded cost / profit lines. Not an invoice history (no quantity, no code).",
     "sales_mi_lines",
     [F("sale_date", "date", False, ("date", "voucher date"), "Date"),
-     F("voucher_no", "text", False, ("voucher no", "voucher number", "invoice no", "vch no"), "Voucher no."),
+     F("voucher_no", "text", False, ("voucher no", "voucher number", "invoice no", "vch no", "inv number", "inv no", "invoice number"), "Voucher no."),
      F("customer", "text", True, ("customer", "party name", "particulars", "party"), "Customer"),
-     F("item", "text", False, ("item", "item name", "description", "stock item"), "Item"),
-     F("net_sales", "dec", True, ("net sales", "sales", "net amount", "net", "sales value", "amount"), "Net sales", control=True),
-     F("recorded_cost", "dec", False, ("cost", "recorded cost", "cost of sales", "total cost", "cogs"), "Recorded cost", control=True),
+     F("item", "text", False, ("item", "item name", "description", "stock item", "material", "material description"), "Item"),
+     F("net_sales", "dec", True, ("net sales", "sales", "net amount", "net", "sales value", "amount", "net amt"), "Net sales", control=True),
+     F("recorded_cost", "dec", False, ("cost", "recorded cost", "cost of sales", "total cost", "cogs", "cost value"), "Recorded cost", control=True),
      F("gross_profit", "dec", False, ("gross profit", "profit", "gp", "gross margin"), "Gross profit", control=True),
      F("sales_name", "text", False, ("sales name", "salesman", "sales person", "salesperson"), "Sales name"),
      F("division", "text", False, ("division", "dept"), "Division")],
@@ -815,7 +835,7 @@ _reg(Profile(
     "ar_due", "Customer payments due (receivables snapshot)", "Point-in-time due / not-due balance by customer. Internal advisory only.", "ar_balances",
     [F("customer", "text", True, ("customer", "party name", "particulars", "party", "ledger"), "Customer"),
      F("net_balance", "dec", False, ("net balance", "closing balance", "balance", "total", "outstanding"), "Net balance", control=True),
-     F("due", "dec", False, ("due", "net due", "overdue", "due amount", "total due"), "Due", control=True),
+     F("due", "dec", False, ("due", "net due", "overdue", "due amount", "total due", "due amt"), "Due", control=True),
      F("not_due", "dec", False, ("not due", "net not due", "not yet due", "not due amount"), "Not due", control=True)],
     ["customer", "net_balance", "due", "not_due", "dedupe_key", "source_ref", "raw_json"],
     snapshot=True, key_fields=("customer",), dup_policy="drop", internal=True,

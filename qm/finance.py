@@ -69,7 +69,7 @@ def rollup_vs_invoices(db):
         if inv:
             for y in sorted(set(by) | set(inv["by_year"])):
                 a, b = by.get(y, ZERO), inv["by_year"].get(y, ZERO)
-                row["vs_invoice"][y] = {"rollup": a, "invoice_lines": b, "difference": a - b, "match": a == b}
+                row["vs_invoice"][y] = {"rollup": a, "invoice_lines": b, "difference": a - b, "match": abs(a - b) < D("0.005")}
             row["all_years_match"] = all(v["match"] for v in row["vs_invoice"].values())
         row["note"] = ("Revenue ATTRIBUTED to suppliers/brands. It is not a purchase ledger: never use it as cost or to compute margin." if dim == "supplier"
                        else "Customer revenue roll-up; reconciliation and repeat-order analysis only.")
@@ -88,6 +88,9 @@ def mi_vs_invoices(db):
     net = sum((_d(r["net_sales"]) or ZERO for r in mi_rows), ZERO)
     cost = sum((_d(r["recorded_cost"]) or ZERO for r in mi_rows), ZERO)
     gp = sum((_d(r["gross_profit"]) or ZERO for r in mi_rows), ZERO)
+    gp_basis = "as recorded in the file"
+    if not any(r["gross_profit"] not in (None, "") for r in mi_rows):          # the file has no profit column: net sales less recorded cost, labelled as computed
+        gp, gp_basis = net - cost, "computed as net sales less recorded cost (the file has no profit column)"
     inv = defaultdict(lambda: ZERO)
     n_inv = 0
     for r in db.execute(f"SELECT invoice_no,invoice_date,sales_value,qty,unit_price FROM invoice_history WHERE batch_id IN {_in(inv_ids)} AND invoice_date BETWEEN ? AND ?", ((lo[:4] + "-01-01") if lo else lo, hi)):
@@ -97,7 +100,7 @@ def mi_vs_invoices(db):
         inv[r["invoice_no"]] += v or ZERO
         n_inv += 1
     inv_total = sum(inv.values(), ZERO)
-    out = {"period": (lo, hi), "invoice_window": ((lo[:4] + "-01-01") if lo else None, hi), "mi_net": net, "mi_cost": cost, "mi_gp": gp, "mi_gp_pct": (gp / net) if net else None, "mi_negative_lines": sum(1 for r in mi_rows if (_d(r["net_sales"]) or ZERO) < 0),
+    out = {"period": (lo, hi), "invoice_window": ((lo[:4] + "-01-01") if lo else None, hi), "mi_net": net, "mi_cost": cost, "mi_gp": gp, "mi_gp_basis": gp_basis, "mi_gp_pct": (gp / net) if net else None, "mi_negative_lines": sum(1 for r in mi_rows if (_d(r["net_sales"]) or ZERO) < 0),
            "mi_rows": len(mi_rows), "invoice_total": inv_total, "invoice_lines": n_inv, "difference": inv_total - net, "authoritative": "UNDETERMINED - finance must confirm scope (VAT, returns, discounts, cut-off, adjustments)"}
     if all(r["voucher_no"] for r in mi_rows):
         mi = defaultdict(lambda: ZERO)
@@ -193,7 +196,7 @@ def ar_report(db):
     top = sorted(((r["customer"], _d(r["due"]) or ZERO) for r in rows if (_d(r["due"]) or ZERO) > 0), key=lambda kv: -kv[1])[:10]
     info = snapshot_info(db, "ar_due")
     return {"snapshot": info["snapshot_asof"] if info else None, "customers": len(rows), "net_balance": net, "net_due": due, "not_due": nd,
-            "net_equals_due_plus_not_due": net == due + nd, "credit_balances": sum(1 for r in rows if (_d(r["due"]) or ZERO) < 0),
+            "net_equals_due_plus_not_due": abs(net - (due + nd)) < D("0.005"), "credit_balances": sum(1 for r in rows if (_d(r["due"]) or ZERO) < 0),
             "gross_positive_due": gross, "top10_due_recomputed": sum((v for _, v in top), ZERO), "top10": top,
             "check": "The top-10 due balances can never exceed the sum of all positive due balances; a dashboard figure above that is a formula/definition error (credits only reduce the NET due)." ,
             "note": "Point-in-time balances. Overdue days, payment default and commission eligibility cannot be derived from these rows."}
@@ -294,7 +297,7 @@ def render_markdown(rep, title="QuoteMaster 2.2 - reconciliation report (INTERNA
     L += ["## 3. Sales MI versus invoice lines (same period)"]
     if mi:
         L += [f"- Period {mi['period'][0]} to {mi['period'][1]}; MI rows {mi['mi_rows']:,} (negative-net lines {mi['mi_negative_lines']})",
-              f"- MI net sales {_m(mi['mi_net'])}; recorded cost {_m(mi['mi_cost'])}; gross profit {_m(mi['mi_gp'])} ({(mi['mi_gp_pct'] or 0):.2%})",
+              f"- MI net sales {_m(mi['mi_net'])}; recorded cost {_m(mi['mi_cost'])}; gross profit {_m(mi['mi_gp'])} ({(mi['mi_gp_pct'] or 0):.2%}, {mi.get('mi_gp_basis', 'as recorded')})",
               f"- Invoice lines from {mi['invoice_window'][0]} to {mi['invoice_window'][1]} (whole year to the MI end date) {_m(mi['invoice_total'])}; **difference {_m(mi['difference'])}**",
               f"- Authoritative source: {mi['authoritative']}"]
         vl = mi.get("voucher_level")
