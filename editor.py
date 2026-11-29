@@ -208,11 +208,13 @@ class Editor:
                 b.set_icon_only(collapse)
             self.theme_btn.set_icon_only(collapse)
         avail = (self.root.winfo_width() - (px(72) if collapse else px(240))) / gui_theme.scale()
-        self.layout_sections(avail < 1040)
-        # the pinned action bar: labels first disappear on the secondary buttons, then on all of them (hover shows the name)
+        self.layout_sections(avail < 900, avail)
+        # labels disappear step by step on crowded bars (hover shows the name): secondary buttons first, then all of them
         for text, (b, level) in self.action_buttons.items():
-            b.set_icon_only(avail < (940 if level == 1 else 640))
-        if avail < 760:
+            b.set_icon_only(avail < (1160 if level == 1 else 700))
+        for b, level in self.product_buttons:
+            b.set_icon_only(avail < (1260 if level == 1 else 800))
+        if avail < 820:
             self.action_chip.pack_forget()
         elif not self.action_chip.winfo_manager():
             self.action_chip.pack(side="left")
@@ -320,11 +322,13 @@ class Editor:
         head = tk.Frame(cc, bg=c["surface"])
         head.pack(fill="x", pady=(0, px(8)))
         section_title(head, "stock", "C   PRODUCT INFORMATION").pack(side="left")
-        W.RoundButton(head, "Stock and prices", "stock", kind="ghost", compact=True, outer="surface", command=self.stock_prices).pack(side="right")
-        W.RoundButton(head, "Accept suggested prices", "check", kind="secondary", compact=True, outer="surface", command=self.accept_prices).pack(side="right", padx=(0, px(6)))
-        W.RoundButton(head, "Identify products", "search", kind="primary", compact=True, outer="surface", command=self.identify_products).pack(side="right", padx=(0, px(6)))
-        W.RoundButton(head, "Paste enquiry", "paste", kind="secondary", compact=True, outer="surface", command=self.paste_rfq).pack(side="right", padx=(0, px(6)))
-        W.RoundButton(head, "Import RFQ", "import", kind="secondary", compact=True, outer="surface", command=self.import_rfq).pack(side="right", padx=(0, px(6)))
+        self.product_buttons = []
+        for text, icon, kind, fn, level, gap in (("Stock and prices", "stock", "ghost", self.stock_prices, 1, 0), ("Accept suggested prices", "check", "secondary", self.accept_prices, 2, 6),
+                                                  ("Identify products", "search", "primary", self.identify_products, 2, 6), ("Paste enquiry", "paste", "secondary", self.paste_rfq, 1, 6),
+                                                  ("Import RFQ", "import", "secondary", self.import_rfq, 1, 6)):
+            pb = W.RoundButton(head, text, icon, kind=kind, compact=True, outer="surface", command=fn)
+            pb.pack(side="right", padx=(0, px(gap)))
+            self.product_buttons.append((pb, level))
         tw = tk.Frame(cc, bg=c["surface"])
         tw.pack(fill="both", expand=True)
         self.tree = ttk.Treeview(tw, columns=[x[0] for x in ITEM_COLUMNS], show="headings", selectmode="browse", height=6)
@@ -371,8 +375,19 @@ class Editor:
         self.internal.bind("<KeyRelease>", self.changed)
         self.layout_sections(False)
 
-    def layout_sections(self, narrow):
+    def regrid_quotation_fields(self, cols):
+        """Section B: three columns on wide windows, two when space is tight."""
+        first = self.meta[QUOTE_FIELDS[0][0]]
+        for c in range(3):
+            first.grid_frame.columnconfigure(c, weight=1 if c < cols else 0, uniform=("f%d" % id(first.grid_frame)) if c < cols else "")
+        for i, (key, _) in enumerate(QUOTE_FIELDS):
+            r, c = divmod(i, cols)
+            self.meta[key].cell.grid_configure(row=r, column=c, padx=(0, px(10) if c < cols - 1 else 0))
+
+    def layout_sections(self, narrow, avail=2000):
         a, b, c = self.card_a, self.card_b, self.card_c
+        self.picker.set_wide(narrow or avail >= 1500)
+        self.regrid_quotation_fields(3 if (avail >= 1150 or narrow) else 2)
         if getattr(self, "_narrow", None) == narrow:
             return
         self._narrow = narrow
@@ -543,6 +558,7 @@ class Editor:
                 w = W.RoundEntry(field)
                 w.var.trace_add("write", self.changed)
             w.pack(fill="x")
+            w.cell, w.grid_frame = field, frame
             widgets[key] = w
         return widgets
 
@@ -928,7 +944,7 @@ def _dpi_aware():
     try:
         import ctypes
         try:
-            ctypes.windll.shcore.SetProcessDpiAwareness(2)
+            ctypes.windll.shcore.SetProcessDpiAwareness(1)
         except (AttributeError, OSError):
             ctypes.windll.user32.SetProcessDPIAware()
     except Exception:

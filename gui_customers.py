@@ -285,45 +285,68 @@ class CustomerPicker(tk.Frame):
         self._offer_dismissed = ""
         c = colors()
         self.configure(bg=c[outer])
-        tk.Label(self, text="CUSTOMER", bg=c[outer], fg=c["muted"], font=(gui_theme.FONT, 9, "bold"), anchor="w").pack(anchor="w", pady=(0, px(2)))
-        self.combo = W.SearchCombo(self, self._customers, lambda r: r["name"], self._selected, on_add=self._add_customer, add_label="+ Add New Customer",
+        self.columnconfigure(0, weight=1, uniform="pk")
+        self.columnconfigure(1, weight=0, uniform="pk")
+        self.cust_block = tk.Frame(self, bg=c[outer])
+        self.attn_block = tk.Frame(self, bg=c[outer])
+        self.cust_block.grid(row=0, column=0, sticky="ew")
+        self.attn_block.grid(row=1, column=0, sticky="ew", pady=(px(6), 0))
+        self.wide = False
+        tk.Label(self.cust_block, text="CUSTOMER", bg=c[outer], fg=c["muted"], font=(gui_theme.FONT, 9, "bold"), anchor="w").pack(anchor="w", pady=(0, px(2)))
+        self.combo = W.SearchCombo(self.cust_block, self._customers, lambda r: r["name"], self._selected, on_add=self._add_customer, add_label="+ Add New Customer",
                                    secondary=lambda r: " · ".join(x for x in (r.get("city"), r.get("code")) if x), free_text=True, on_change=self._name_typed,
                                    outer=outer, empty_text="No customer matches — add it below", hint_when_empty="No matching customer. Press Enter to add it.")
         self.combo.pack(fill="x")
-        self.hint = tk.Frame(self, bg=c[outer])           # "not in Customer Master" notice
+        self.hint = tk.Frame(self.cust_block, bg=c[outer])           # "not in Customer Master" notice
         self.hint_label = tk.Label(self.hint, bg=c[outer], font=gui_theme.font("small"), anchor="w")
         self.hint_label.pack(side="left")
         self.hint_btn = W.RoundButton(self.hint, "Save to customers", "add", kind="ghost", compact=True, outer=outer, command=self._save_current)
         self.hint_btn.pack(side="left", padx=px(6))
-        tk.Label(self, text="ATTENTION / CONCERNED PERSON", bg=c[outer], fg=c["muted"], font=(gui_theme.FONT, 9, "bold"), anchor="w").pack(anchor="w", pady=(px(6), px(2)))
-        self.attn = W.SearchCombo(self, self._contacts, lambda r: r["name"], self._attn_selected, on_add=self._add_contact, add_label="+ Add Contact",
+        tk.Label(self.attn_block, text="ATTENTION / CONCERNED PERSON", bg=c[outer], fg=c["muted"], font=(gui_theme.FONT, 9, "bold"), anchor="w").pack(anchor="w", pady=(0, px(2)))
+        self.attn = W.SearchCombo(self.attn_block, self._contacts, lambda r: r["name"], self._attn_selected, on_add=self._add_contact, add_label="+ Add Contact",
                                   secondary=lambda r: r.get("role") or "", free_text=True, on_change=self._attn_typed, outer=outer,
                                   empty_text="No saved contacts for this customer", hint_when_empty="Type any name (e.g. Dr. Munazza) or leave empty.")
         self.attn.pack(fill="x")
-        self.offer = tk.Frame(self, bg=c[outer])           # "remember this contact?"
+        self.offer = tk.Frame(self.attn_block, bg=c[outer])           # "remember this contact?"
         self.offer_label = tk.Label(self.offer, bg=c[outer], font=gui_theme.font("small"), anchor="w", justify="left", wraplength=px(380))
         self.offer_label.pack(anchor="w")
         orow = tk.Frame(self.offer, bg=c[outer])
         orow.pack(anchor="w", pady=(px(2), 0))
         W.RoundButton(orow, "Remember this contact", "check", kind="secondary", compact=True, outer=outer, command=self._remember).pack(side="left")
         W.RoundButton(orow, "Not now", kind="ghost", compact=True, outer=outer, command=self._dismiss_offer).pack(side="left", padx=px(6))
-        tk.Label(self, text="ADDRESS", bg=c[outer], fg=c["muted"], font=(gui_theme.FONT, 9, "bold"), anchor="w").pack(anchor="w", pady=(px(6), px(2)))
-        self.address = W.RoundEntry(self, outer=outer)
+        self.addr_block = tk.Frame(self, bg=c[outer])
+        self.addr_block.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(px(6), 0))
+        tk.Label(self.addr_block, text="ADDRESS", bg=c[outer], fg=c["muted"], font=(gui_theme.FONT, 9, "bold"), anchor="w").pack(anchor="w", pady=(0, px(2)))
+        self.address = W.RoundEntry(self.addr_block, outer=outer)
         self.address.pack(fill="x")
         self.address.var.trace_add("write", lambda *a: self._changed())
-        self.info = tk.Label(self, bg=c[outer], fg=c["muted"], font=gui_theme.font("small"), anchor="w", justify="left", wraplength=px(420))
+        self.info = tk.Label(self.addr_block, bg=c[outer], fg=c["muted"], font=gui_theme.font("small"), anchor="w", justify="left", wraplength=px(420))
         self.info.pack(anchor="w", pady=(px(6), 0), fill="x")
         W._register(self)
         self.restyle()
 
-    # ---- theme
+    # ---- layout / theme
+    def set_wide(self, wide):
+        """Wide: Customer and Attention side by side (full-width card). Narrow: stacked."""
+        if wide == self.wide:
+            return
+        self.wide = wide
+        self.columnconfigure(1, weight=1 if wide else 0, uniform="pk" if wide else "")
+        if wide:
+            self.cust_block.grid_configure(row=0, column=0, padx=(0, px(8)))
+            self.attn_block.grid_configure(row=0, column=1, pady=0, padx=(px(8), 0))
+        else:
+            self.cust_block.grid_configure(row=0, column=0, padx=0)
+            self.attn_block.grid_configure(row=1, column=0, pady=(px(6), 0), padx=0)
+
     def restyle(self):
         c = colors()
-        for w in (self, self.hint, self.offer):
+        for w in (self, self.hint, self.offer, self.cust_block, self.attn_block, self.addr_block):
             w.configure(bg=c[self.outer])
-        for w in self.winfo_children():
-            if isinstance(w, tk.Label):
-                w.configure(bg=c[self.outer])
+        for blk in (self.cust_block, self.attn_block, self.addr_block, self.offer):
+            for w in blk.winfo_children():
+                if isinstance(w, tk.Label):
+                    w.configure(bg=c[self.outer])
         self.hint_label.configure(bg=c[self.outer], fg=c["warn"])
         self.offer_label.configure(bg=c[self.outer], fg=c["muted"])
         self.info.configure(bg=c[self.outer], fg=c["muted"])

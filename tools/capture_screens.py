@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parent.parent; sys.path.insert(0, str(ROOT)); os
 OUT = Path(sys.argv[1]); OUT.mkdir(parents=True, exist_ok=True); mode = sys.argv[2]; scale = float(sys.argv[3]); W, H = map(int, sys.argv[4].split("x"))
 if os.name == "nt":
     try:
-        import ctypes; ctypes.windll.shcore.SetProcessDpiAwareness(2)
+        import ctypes; ctypes.windll.shcore.SetProcessDpiAwareness(1)
     except Exception:
         pass
 os.environ["QUOTEMASTER_HOME"] = tempfile.mkdtemp()
