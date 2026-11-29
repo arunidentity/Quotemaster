@@ -1,8 +1,10 @@
 name: QuoteMaster Windows build and test
 on:
-  push: { branches: [main], tags: ["v*"] }
+  push: { branches: [main, "claude/**"], tags: ["v*"] }
   pull_request:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: windows-2022
@@ -92,3 +94,13 @@ jobs:
           name: QuoteMaster-${{ env.QM_VERSION }}-portable-onedir
           path: dist/QuoteMaster/**
           retention-days: 30
+      - name: Publish installer as pre-release (direct download link)
+        if: success() && github.event_name != 'pull_request'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "v${env:QM_VERSION}-ci"
+          gh release delete $tag --yes --cleanup-tag 2>$null
+          $notes = "Automated Windows build from commit ${env:GITHUB_SHA} (run ${env:GITHUB_RUN_ID}). Tests, frozen-app smoke tests and silent install/upgrade/uninstall checks passed on a GitHub windows-2022 runner. Not yet validated on the owner's PC. Synthetic data only."
+          gh release create $tag "dist-installer\QuoteMaster_Setup_${env:QM_VERSION}_x64.exe" "dist-installer\SHA256SUMS.txt" --target $env:GITHUB_SHA --prerelease --title "QuoteMaster ${env:QM_VERSION} (automated Windows build)" --notes $notes
