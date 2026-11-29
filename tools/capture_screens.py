@@ -46,7 +46,9 @@ gui_dialogs.install()
 ed = editor.Editor(root)
 root.geometry(f"{W}x{H}+0+0")
 def snap(name):
-    root.update(); root.update_idletasks(); root.lift(); root.update()
+    root.update(); root.update_idletasks()
+    if os.name == "nt":
+        root.lift(); root.update()
     f = OUT / f"{tag}_{name}.png"
     if os.name == "nt" or not __import__("shutil").which("import"):
         from PIL import ImageGrab

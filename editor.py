@@ -36,8 +36,9 @@ NAV = [("WORK", [("dashboard", "Dashboard", "dashboard", "show_dashboard"), ("im
                   ("release", "Release and approval", "release", "release"), ("export", "Export quotation", "export", "export")]),
        ("DATA", [("datacenter", "Data Center", "data", "data_center"), ("finance", "Finance check", "finance", "finance_check"),
                  ("backup", "Backup and data", "backup", "data_menu")])]
-ITEM_COLUMNS = (("id", "RFQ", 46, False), ("make", "Make", 140, False), ("catalog", "Cat. No.", 110, False), ("qty", "Qty", 60, False),
-                ("uom", "Unit", 60, False), ("title", "Description", 280, True), ("match", "Identification", 130, False), ("sugg", "Suggested AED", 116, False))
+ITEM_COLUMNS = (("id", "RFQ", 46, False), ("make", "Make", 130, False), ("catalog", "Cat. No.", 110, False), ("qty", "Qty", 56, False),
+                ("uom", "Unit", 56, False), ("title", "Description", 240, True), ("match", "Identification", 130, False), ("sugg", "Suggested AED", 116, False))
+DROP_ORDER = ("uom", "make", "match")           # hidden first when the table is narrow (the same data is in the line details below)
 STATUS_TAG = {"VERIFIED": "ok", "PROBABLE": "warn", "SUGGESTION": "warn", "NOT FOUND": "bad", "NO LOCAL DATA": "muted"}
 QUOTE_FIELDS = (("number", "Quotation reference"), ("date", "Quotation date"), ("rfq_ref", "Customer enquiry reference"), ("validity", "Validity"),
                 ("payment", "Payment terms"), ("delivery", "Delivery terms"), ("vat", "VAT %"))
@@ -341,6 +342,7 @@ class Editor:
         self.tree.pack(side="left", fill="both", expand=True)
         gui_theme.tag_rows(self.tree)
         self.tree.bind("<<TreeviewSelect>>", self.select)
+        self.tree.bind("<Configure>", self.fit_item_columns, add="+")
         tb = tk.Frame(cc, bg=c["surface"])
         tb.pack(fill="x", pady=(px(8), px(8)))
         W.RoundButton(tb, "Add line", "add", kind="secondary", compact=True, outer="surface", command=self.add).pack(side="left")
@@ -411,6 +413,24 @@ class Editor:
             c.grid(row=1, column=0, columnspan=2, sticky="nsew", padx=pad, pady=(0, px(12)))
             inner.rowconfigure(1, weight=1)
             inner.rowconfigure(2, weight=0)
+
+    def fit_item_columns(self, event=None):
+        """Keep every shown column fully visible: the Description column takes the spare width, and when even that is not enough the least
+        important columns (Unit, Make, Identification) are hidden until the window is wider."""
+        width = self.tree.winfo_width()
+        if width < 50:
+            return
+        base = {k: px(w) for k, _, w, _ in ITEM_COLUMNS}
+        shown = [k for k, *_ in ITEM_COLUMNS]
+        need = lambda cols: sum(base[k] for k in cols if k != "title") + px(120)
+        for k in DROP_ORDER:
+            if need(shown) <= width - px(6):
+                break
+            shown.remove(k)
+        if tuple(self.tree["displaycolumns"]) != tuple(shown):
+            self.tree["displaycolumns"] = shown
+        others = sum(base[k] for k in shown if k != "title")
+        self.tree.column("title", width=max(px(100), width - others - px(6)))
 
     def toggle_more(self):
         if self.more_open.get():

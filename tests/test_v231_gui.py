@@ -656,6 +656,34 @@ class LayoutTests(GuiCase):
         self.assertGreaterEqual(ed.picker.combo.winfo_width(), 150 * scale * 0.5, label)
         # sidebar never takes more than a third of the window
         self.assertLessEqual(ed.side.winfo_width(), w / 3 + 5, label)
+        # the product table never cuts a column in half
+        self.root.update()
+        tree = ed.tree
+        shown = list(tree["displaycolumns"])
+        self.assertIn("title", shown, label)
+        self.assertLessEqual(sum(tree.column(k, "width") for k in shown), tree.winfo_width() + 2, f"{label}: table columns are clipped")
+        for k in ("catalog", "qty", "sugg"):
+            self.assertIn(k, shown, f"{label}: essential column {k} hidden")
+        # hint texts wrap inside their boxes
+        ed.picker.attn.set("Dr. New Person")
+        ed.picker._attn_typed("Dr. New Person")
+        self.root.update()
+        ed.picker.update_idletasks()
+        self.assertLessEqual(int(float(str(ed.picker.offer_label.cget("wraplength")))), ed.picker.attn_block.winfo_width() + 2, label)
+        # the Customers page toolbar fits inside the window
+        ed.show_customers()
+        self.root.update()
+        import gui_widgets as W
+        page_btns = []
+        def collect(w):
+            for ch in w.winfo_children():
+                if isinstance(ch, W.RoundButton):
+                    page_btns.append(ch)
+                collect(ch)
+        collect(ed.customers_page)
+        self.assertTrue(page_btns, label)
+        for b in page_btns:
+            self.assertTrue(self.inside(b, self.root), f"{label}: Customers page button '{b.text}' is cut off")
         # every page can be shown without error
         for page in ("show_customers", "show_dashboard", "show_workspace"):
             getattr(ed, page)()

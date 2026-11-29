@@ -322,6 +322,8 @@ class CustomerPicker(tk.Frame):
         self.address.var.trace_add("write", lambda *a: self._changed())
         self.info = tk.Label(self.addr_block, bg=c[outer], fg=c["muted"], font=gui_theme.font("small"), anchor="w", justify="left", wraplength=px(420))
         self.info.pack(anchor="w", pady=(px(6), 0), fill="x")
+        self.attn_block.bind("<Configure>", lambda e: self.offer_label.configure(wraplength=max(px(140), e.width - px(12))))
+        self.addr_block.bind("<Configure>", lambda e: self.info.configure(wraplength=max(px(140), e.width - px(12))))
         W._register(self)
         self.restyle()
 
@@ -660,8 +662,19 @@ class CustomersPage(tk.Frame):
         self.count = tk.Label(self, text="", bg=c["bg"], fg=c["muted"], font=gui_theme.font("small"))
         self.count.grid(row=2, column=0, columnspan=2, sticky="w", pady=(px(8), 0))
         self.ids = {}
+        self._compact = None
+        self.bind("<Configure>", self._reflow)
         W._register(self)
         self.refresh()
+
+    def _reflow(self, event=None):
+        """Narrow pages: Edit / Archive show only their icons (the name appears on hover)."""
+        compact = self.winfo_width() / gui_theme.scale() < 1000
+        if compact != self._compact:
+            self._compact = compact
+            self.btn_edit.set_icon_only(compact)
+            self.btn_archive.set_icon_only(compact)
+            self.q.entry.configure(width=22 if compact else 34)
 
     def restyle(self):
         c = colors()
