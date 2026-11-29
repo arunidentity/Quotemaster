@@ -24,7 +24,7 @@ jobs:
       - name: Version check
         shell: pwsh
         run: |
-          $v = (Get-Content VERSION).Trim(); if ($v -ne "2.3.0") { throw "VERSION is $v, expected 2.3.0" }
+          $v = (Get-Content VERSION).Trim(); if ($v -ne "2.3.1") { throw "VERSION is $v, expected 2.3.1" }
           "QM_VERSION=$v" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
       - name: Unit + integration tests (source)
         shell: pwsh
@@ -80,7 +80,7 @@ jobs:
           if (-not (Test-Path $f)) { throw "installer missing" }
           Get-FileHash $f -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $f -Leaf)" } | Set-Content dist-installer\SHA256SUMS.txt
           Get-Content dist-installer\SHA256SUMS.txt
-      - name: Installer acceptance - clean install, upgrade from 2.2.0 keeps data, uninstall keeps data
+      - name: Installer acceptance - clean install, upgrade from 2.3.0 and 2.2.0, customers survive restart / upgrade / uninstall + reinstall
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -88,37 +88,66 @@ jobs:
           $inst = (Resolve-Path "dist-installer\QuoteMaster_Setup_${env:QM_VERSION}_x64.exe").Path
           $log = "logs\acceptance.txt"; "Installer acceptance for $inst" | Set-Content $log
           function Check($cond, $msg) { if (-not $cond) { "FAIL: $msg" | Tee-Object -Append $log; throw $msg } else { "PASS: $msg" | Tee-Object -Append $log } }
+          function Silent($exe, $dir, $logfile) { & $exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR="$dir" /LOG="$logfile" | Out-Null }
           # 1) clean install on a fresh profile
           $dirA = Join-Path $env:RUNNER_TEMP "qm-clean"; $env:QUOTEMASTER_HOME = Join-Path $env:RUNNER_TEMP "qm-home-clean"
-          & $inst /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR="$dirA" /LOG="logs\install_clean.log" | Out-Null
+          Silent $inst $dirA "logs\install_clean.log"
           Check (Test-Path "$dirA\QuoteMaster.exe") "clean install placed QuoteMaster.exe"
           & "$dirA\QuoteMasterCLI.exe" --smoke logs\smoke_installed.txt; $t = Get-Content logs\smoke_installed.txt -Raw
-          Check ($t -match "QuoteMaster ${env:QM_VERSION} smoke test: OK") "installed ${env:QM_VERSION} passes its self-test (incl. RFQ engine and OCR)"
+          Check ($t -match "QuoteMaster ${env:QM_VERSION} smoke test: OK") "installed ${env:QM_VERSION} passes its self-test (RFQ engine, OCR, documents)"
+          & "$dirA\QuoteMasterCLI.exe" --version | Tee-Object -Append $log
           & "$dirA\unins000.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART | Out-Null; Start-Sleep 3
-          # 2) upgrade from the published 2.2.0 baseline
-          $dir = Join-Path $env:RUNNER_TEMP "qm-install"; $home2 = Join-Path $env:RUNNER_TEMP "qm-home-installed"; $env:QUOTEMASTER_HOME = $home2
+          # 2) upgrades from earlier published installers, with customers, restart and uninstall + reinstall
           New-Item -ItemType Directory -Force base | Out-Null
-          gh release download v2.2.0-ci --repo $env:GITHUB_REPOSITORY --pattern "QuoteMaster_Setup_2.2.0_x64.exe" --dir base
-          $old = (Resolve-Path "base\QuoteMaster_Setup_2.2.0_x64.exe").Path
-          & $old /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR="$dir" /LOG="logs\install_2.2.0.log" | Out-Null
-          & "$dir\QuoteMasterCLI.exe" --smoke logs\smoke_2.2.0.txt
-          Check ((Get-Content logs\smoke_2.2.0.txt -Raw) -match "QuoteMaster 2.2.0 smoke test: OK") "baseline 2.2.0 installed and working"
-          & "$dir\QuoteMasterCLI.exe" --db "$home2\quotemaster.db" --migrate
-          New-Item -ItemType Directory -Force "$home2\jobs" | Out-Null
-          Copy-Item fixtures\synthetic_previous.json "$home2\jobs\SYNTHETIC_saved_in_2.2.json"
-          $hashBefore = (Get-FileHash "$home2\jobs\SYNTHETIC_saved_in_2.2.json").Hash
-          & $inst /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR="$dir" /LOG="logs\upgrade.log" | Out-Null
-          & "$dir\QuoteMasterCLI.exe" --smoke logs\smoke_upgraded.txt
-          Check ((Get-Content logs\smoke_upgraded.txt -Raw) -match "QuoteMaster ${env:QM_VERSION} smoke test: OK") "upgrade 2.2.0 -> ${env:QM_VERSION} runs the new version"
-          Check (Test-Path "$home2\quotemaster.db") "upgrade kept the database"
-          Check ((Get-FileHash "$home2\jobs\SYNTHETIC_saved_in_2.2.json").Hash -eq $hashBefore) "upgrade kept saved quotations unchanged"
-          # 3) silent uninstall must NOT delete business data
-          & "$dir\unins000.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART | Out-Null
-          Start-Sleep 3
-          Check (-not (Test-Path "$dir\QuoteMaster.exe")) "uninstall removed the program"
-          Check (Test-Path "$home2\quotemaster.db") "uninstall kept the database"
-          Check (Test-Path "$home2\jobs\SYNTHETIC_saved_in_2.2.json") "uninstall kept saved quotations"
+          foreach ($base in @(@{tag="v2.3.0-ci"; ver="2.3.0"}, @{tag="v2.2.0-ci"; ver="2.2.0"})) {
+            $v = $base.ver; "--- upgrade from $v ---" | Tee-Object -Append $log
+            $dir = Join-Path $env:RUNNER_TEMP "qm-install-$v"; $home2 = Join-Path $env:RUNNER_TEMP "qm-home-$v"; $env:QUOTEMASTER_HOME = $home2
+            gh release download $base.tag --repo $env:GITHUB_REPOSITORY --pattern "QuoteMaster_Setup_${v}_x64.exe" --dir base --clobber
+            $old = (Resolve-Path "base\QuoteMaster_Setup_${v}_x64.exe").Path
+            Silent $old $dir "logs\install_$v.log"
+            & "$dir\QuoteMasterCLI.exe" --smoke "logs\smoke_$v.txt"
+            Check ((Get-Content "logs\smoke_$v.txt" -Raw) -match "QuoteMaster $v smoke test: OK") "baseline $v installed and working"
+            & "$dir\QuoteMasterCLI.exe" --db "$home2\quotemaster.db" --migrate | Tee-Object -Append $log
+            python -c "import sqlite3;c=sqlite3.connect(r'$home2\quotemaster.db');c.execute(""INSERT INTO audit_log(at,actor,action,detail_json) VALUES('t','ci','keepme','{}')"");c.commit();print('schema', c.execute('select max(version) from schema_migrations').fetchone()[0])" | Tee-Object -Append $log
+            New-Item -ItemType Directory -Force "$home2\jobs" | Out-Null
+            Copy-Item fixtures\synthetic_previous.json "$home2\jobs\SYNTHETIC_saved_in_$v.json"
+            $hashBefore = (Get-FileHash "$home2\jobs\SYNTHETIC_saved_in_$v.json").Hash
+            Silent $inst $dir "logs\upgrade_from_$v.log"
+            & "$dir\QuoteMasterCLI.exe" --smoke "logs\smoke_upgraded_$v.txt"
+            Check ((Get-Content "logs\smoke_upgraded_$v.txt" -Raw) -match "QuoteMaster ${env:QM_VERSION} smoke test: OK") "upgrade $v -> ${env:QM_VERSION} runs the new version"
+            $out = & "$dir\QuoteMasterCLI.exe" --customer-list 2>&1 | Out-String       # first start after the upgrade: automatic backup, then migration
+            Check (Test-Path "$home2\quotemaster.db") "upgrade kept the database"
+            Check ((Get-ChildItem "$home2\backups" -Filter "*premigrate*.db" -ErrorAction SilentlyContinue).Count -ge 1) "an automatic pre-migration backup was taken"
+            $ver = & python -c "import sqlite3;c=sqlite3.connect(r'$home2\quotemaster.db');print(c.execute('select max(version) from schema_migrations').fetchone()[0]);print(c.execute(""select count(*) from audit_log where action='keepme'"").fetchone()[0])"
+            Check ($ver[0] -eq "4") "database migrated to the customer schema (v4)"
+            Check ($ver[1] -eq "1") "existing database records were preserved"
+            Check ((Get-FileHash "$home2\jobs\SYNTHETIC_saved_in_$v.json").Hash -eq $hashBefore) "upgrade kept saved quotations unchanged"
+            & "$dir\QuoteMasterCLI.exe" --customer-add "SYNTHETIC CUSTOMER ALPHA" --contact "Prof. Konstantin" | Tee-Object -Append $log
+            & "$dir\QuoteMasterCLI.exe" --customer-add "SYNTHETIC CUSTOMER BETA" --contact "Dr. Munazza" | Out-Null
+            $list = & "$dir\QuoteMasterCLI.exe" --customer-list | Out-String
+            Check (($list -match "SYNTHETIC CUSTOMER ALPHA\s+Prof. Konstantin") -and ($list -match "SYNTHETIC CUSTOMER BETA\s+Dr. Munazza")) "customers and their contacts are listed after being added (separate program start = restart)"
+            Silent $inst $dir "logs\upgrade_again_$v.log"
+            Check ((& "$dir\QuoteMasterCLI.exe" --customer-list | Out-String) -match "ALPHA\s+Prof. Konstantin") "customers survive installing the same version again"
+            & "$dir\unins000.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART | Out-Null; Start-Sleep 3
+            Check (-not (Test-Path "$dir\QuoteMaster.exe")) "uninstall removed the program"
+            Check (Test-Path "$home2\quotemaster.db") "uninstall kept the database (customers included)"
+            Check (Test-Path "$home2\jobs\SYNTHETIC_saved_in_$v.json") "uninstall kept saved quotations"
+            Silent $inst $dir "logs\reinstall_$v.log"
+            $list = & "$dir\QuoteMasterCLI.exe" --customer-list | Out-String
+            Check (($list -match "ALPHA\s+Prof. Konstantin") -and ($list -match "BETA\s+Dr. Munazza")) "customers and contacts are still there after uninstall + reinstall"
+            & "$dir\unins000.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART | Out-Null; Start-Sleep 2
+          }
           "INSTALL/UPGRADE/UNINSTALL acceptance OK" | Tee-Object -Append $log
+      - name: Interface screenshots on Windows (best effort)
+        if: always()
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force logs\screens_windows | Out-Null
+          python -c "import tkinter as tk; r=tk.Tk(); print('Windows screen', r.winfo_screenwidth(), 'x', r.winfo_screenheight(), 'dpi', r.winfo_fpixels('1i')); r.destroy()" | Tee-Object logs\screens_windows\screen.txt
+          foreach ($m in "light","dark") { python tools\capture_screens.py logs\screens_windows $m 1.0 1366x768 }
+          python tools\capture_screens.py logs\screens_windows light 1.25 1366x768
+          Get-ChildItem logs\screens_windows | Select-Object Name, Length
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -133,7 +162,50 @@ jobs:
           name: QuoteMaster-${{ env.QM_VERSION }}-portable-onedir
           path: dist/QuoteMaster/**
           retention-days: 30
-      - name: Publish installer as pre-release (direct download link)
+      - name: Assemble release documents (test report, install/upgrade validation, screenshots)
+        if: success()
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force release-docs | Out-Null
+          $ut = Get-Content logs\unittest.log -Raw
+          $ran = [regex]::Match($ut, "Ran (\d+) tests? in ([\d.]+)s").Value; $res = [regex]::Matches($ut, "(?m)^(OK.*|FAILED.*)$") | Select-Object -Last 1
+          $smoke = Get-Content logs\smoke_frozen.txt -Raw; $gui = Get-Content logs\gui_smoke.txt -Raw
+          $acc = Get-Content logs\acceptance.txt -Raw
+          $accRfq = (Get-Content logs\extraction_accuracy_blind.md -TotalCount 12) -join "`n"
+          $report = @"
+          # QuoteMaster ${env:QM_VERSION} - automated test report
+          Build: GitHub Actions run $env:GITHUB_RUN_ID, commit $env:GITHUB_SHA, windows-2022, Python 3.12 x64. Synthetic data only.
+          Automated results are NOT a substitute for the owner's acceptance test on a real PC.
+
+          ## Unit, integration and interface tests (real Tk windows on Windows)
+          $ran
+          $($res.Value)
+          Skipped tests need private customer reference files that are deliberately not in the public repository.
+
+          ## Frozen application self-test (the packaged QuoteMaster)
+          $smoke
+          ## Real window test
+          $gui
+          ## RFQ extraction accuracy (blind corpus, from this build)
+          $accRfq
+          "@
+          $report -replace "(?m)^          ", "" | Set-Content release-docs\AUTOMATED_TEST_REPORT_${env:QM_VERSION}.md -Encoding utf8
+          $val = @"
+          # QuoteMaster ${env:QM_VERSION} - Windows installation, upgrade and uninstall validation
+          Run on a clean GitHub windows-2022 runner (per-user install, silent). Every line below was executed in this build.
+
+          $acc
+          "@
+          $val -replace "(?m)^          ", "" | Set-Content release-docs\INSTALL_AND_UPGRADE_VALIDATION_${env:QM_VERSION}.md -Encoding utf8
+          Copy-Item CHANGELOG.md release-docs\CHANGELOG.md
+          Copy-Item docs\LIMITATIONS_2.3.1.md release-docs\KNOWN_LIMITATIONS_AND_OUTSTANDING_ISSUES.md -ErrorAction SilentlyContinue
+          Copy-Item docs\DEVELOPMENT_PROGRESS_2.3.1.md release-docs\DEVELOPMENT_PROGRESS_${env:QM_VERSION}.md -ErrorAction SilentlyContinue
+          Copy-Item logs\extraction_accuracy_*.md release-docs -ErrorAction SilentlyContinue
+          $shots = @(); if (Test-Path docs\screenshots) { $shots += (Get-ChildItem docs\screenshots -Filter *.png) }
+          if (Test-Path logs\screens_windows) { $shots += (Get-ChildItem logs\screens_windows -Filter *.png) }
+          if ($shots.Count) { Compress-Archive -Path $shots.FullName -DestinationPath release-docs\Interface_screenshots_${env:QM_VERSION}.zip -Force }
+          Get-ChildItem release-docs | Select-Object Name, Length
+      - name: Publish installer and reports as pre-release (direct download link)
         if: success() && github.event_name != 'pull_request'
         shell: pwsh
         env:
@@ -141,5 +213,6 @@ jobs:
         run: |
           $tag = "v${env:QM_VERSION}-ci"
           gh release delete $tag --yes --cleanup-tag 2>$null
-          $notes = "Automated Windows build from commit ${env:GITHUB_SHA} (run ${env:GITHUB_RUN_ID}). Tests, frozen-app smoke tests and silent install/upgrade/uninstall checks passed on a GitHub windows-2022 runner. Not yet validated on the owner's PC. Synthetic data only."
-          gh release create $tag "dist-installer\QuoteMaster_Setup_${env:QM_VERSION}_x64.exe" "dist-installer\SHA256SUMS.txt" --target $env:GITHUB_SHA --prerelease --title "QuoteMaster ${env:QM_VERSION} (automated Windows build)" --notes $notes
+          $notes = "Automated Windows build from commit ${env:GITHUB_SHA} (run ${env:GITHUB_RUN_ID}). Tests, frozen-app self-test, real-window interface tests and silent install / upgrade (from 2.3.0 and 2.2.0) / uninstall / reinstall checks passed on a GitHub windows-2022 runner. NOT yet validated on the owner's PC. Synthetic data only. Previous release v2.3.0-ci stays available as the fallback."
+          $files = @("dist-installer\QuoteMaster_Setup_${env:QM_VERSION}_x64.exe", "dist-installer\SHA256SUMS.txt") + (Get-ChildItem release-docs -File | ForEach-Object { $_.FullName })
+          gh release create $tag @files --target $env:GITHUB_SHA --prerelease --title "QuoteMaster ${env:QM_VERSION} (automated Windows build)" --notes $notes

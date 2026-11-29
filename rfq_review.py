@@ -19,50 +19,59 @@ FIELDS = (("id", "RFQ line"), ("rfq_make", "Manufacturer"), ("rfq_catalog", "Cat
 
 class Review:
     def __init__(self, parent, title, accept, source="", rows=(), skipped=0, paste=False):
+        import gui_widgets as W
+        from gui_theme import colors, px, font
         self.accept = accept
         self.rows = [dict(r) for r in rows]
         self.current = None
+        c = colors()
         self.window = tk.Toplevel(parent)
         self.window.title(title)
-        self.window.geometry("1240x760")
-        self.window.minsize(960, 640)
+        sw, sh = self.window.winfo_screenwidth(), self.window.winfo_screenheight()
+        self.window.geometry("%dx%d" % (min(px(1240), sw - px(40)), min(px(780), sh - px(90))))
+        self.window.minsize(min(px(900), sw - px(40)), min(px(560), sh - px(90)))
+        self.window.configure(bg=c["bg"])
         self.window.transient(parent)
         self.window.grab_set()
-        panel = ttk.Frame(self.window, padding=16)
-        panel.pack(fill="both", expand=True)
-        head = ttk.Frame(panel)
-        head.pack(fill="x", pady=(0, 10))
-        ttk.Label(head, text="Review the extracted RFQ lines", style="H2.TLabel").pack(anchor="w")
-        ttk.Label(head, text="QuoteMaster found these lines automatically. Amber lines need a look (low confidence or something "
-                             "the RFQ does not state). Nothing is invented: blank means the RFQ does not say it.", style="Muted.TLabel").pack(anchor="w")
-        actions = ttk.Frame(panel)
-        actions.pack(side="bottom", fill="x")
-        ttk.Button(actions, text="Cancel", command=self.window.destroy).pack(side="right")
-        ttk.Button(actions, text="Create quotation from these lines", style="Accent.TButton", command=self.submit).pack(side="right", padx=8)
+        actions = tk.Frame(self.window, bg=c["bg"])
+        actions.pack(side="bottom", fill="x", padx=px(18), pady=px(12))
+        W.RoundButton(actions, "Create quotation from these lines", "check", kind="success", command=self.submit).pack(side="right")
+        W.RoundButton(actions, "Cancel", kind="secondary", command=self.window.destroy).pack(side="right", padx=(0, px(8)))
         self.status = tk.StringVar()
-        ttk.Label(panel, textvariable=self.status, wraplength=1100).pack(side="bottom", anchor="w", pady=(6, 6))
-        panes = ttk.Panedwindow(panel, orient="horizontal")
-        panes.pack(fill="both", expand=True)
-        original = ttk.Frame(panes, padding=(0, 0, 10, 0))
-        review = ttk.Frame(panes, padding=(10, 0, 0, 0))
-        panes.add(original, weight=2)
-        panes.add(review, weight=5)
+        tk.Label(actions, textvariable=self.status, bg=c["bg"], fg=c["muted"], font=font("small"), justify="left", anchor="w", wraplength=px(760)).pack(side="left")
+        head = tk.Frame(self.window, bg=c["bg"])
+        head.pack(fill="x", padx=px(20), pady=(px(14), px(6)))
+        tk.Label(head, text="Review the extracted RFQ lines", bg=c["bg"], fg=c["text"], font=font("h2", True)).pack(anchor="w")
+        tk.Label(head, text="QuoteMaster found these lines automatically. Amber lines need a look (low confidence or something the RFQ does not state). "
+                            "Nothing is invented: blank means the RFQ does not say it.", bg=c["bg"], fg=c["muted"], font=font("small"), wraplength=px(1100), justify="left").pack(anchor="w")
+        panes = ttk.Panedwindow(self.window, orient="horizontal")
+        panes.pack(fill="both", expand=True, padx=px(20), pady=(0, px(4)))
+        left = W.Card(panes, radius=12, pad=12)
+        right = W.Card(panes, radius=12, pad=14)
+        panes.add(left, weight=2)
+        panes.add(right, weight=5)
 
-        ttk.Label(original, text="E-mail text (Ctrl+V to paste)" if paste else "Original document text").pack(anchor="w")
-        self.source = ScrolledText(original, width=34, height=20, wrap="word", undo=paste)
-        self.source.pack(fill="both", expand=True, pady=6)
-        self.source.insert("1.0", source)
+        tk.Label(left.body, text="E-MAIL TEXT  (Ctrl+V to paste)" if paste else "ORIGINAL DOCUMENT TEXT", bg=c["surface"], fg=c["muted"], font=(font("small")[0], 8, "bold")).pack(anchor="w", pady=(0, px(4)))
         if paste:
-            ttk.Button(original, text="Find RFQ lines", style="Accent.TButton", command=self.detect).pack(anchor="w")
-        else:
+            W.RoundButton(left.body, "Find RFQ lines", "search", kind="primary", outer="surface", command=self.detect).pack(side="bottom", anchor="w", pady=(px(8), 0))
+        wrap = tk.Frame(left.body, bg=c["surface"])
+        wrap.pack(fill="both", expand=True)
+        self.source = tk.Text(wrap, width=34, height=20, wrap="word", undo=paste, bd=0, highlightthickness=0, padx=px(6), pady=px(4))
+        ys = ttk.Scrollbar(wrap, command=self.source.yview)
+        self.source.configure(yscrollcommand=ys.set)
+        ys.pack(side="right", fill="y")
+        self.source.pack(fill="both", expand=True)
+        self.source.insert("1.0", source)
+        if not paste:
             self.source.configure(state="disabled")
 
-        listing = ttk.Frame(review)
+        rb = right.body
+        listing = tk.Frame(rb, bg=c["surface"])
         listing.pack(fill="both", expand=True)
-        self.tree = ttk.Treeview(listing, columns=[c[0] for c in COLUMNS], show="headings", selectmode="browse", height=7)
+        self.tree = ttk.Treeview(listing, columns=[x[0] for x in COLUMNS], show="headings", selectmode="browse", height=7)
         for key, label, width in COLUMNS:
             self.tree.heading(key, text=label, anchor="w")
-            self.tree.column(key, width=width, stretch=key == "title", anchor="w")
+            self.tree.column(key, width=px(width), stretch=key == "title", anchor="w")
         scroll = ttk.Scrollbar(listing, command=self.tree.yview)
         self.tree.configure(yscrollcommand=scroll.set)
         scroll.pack(side="right", fill="y")
@@ -71,32 +80,34 @@ class Review:
         if gui_theme:
             gui_theme.tag_rows(self.tree)
 
-        fields = ttk.Frame(review, padding=(0, 10, 0, 0))
-        fields.pack(fill="x")
-        for c in range(4):
-            fields.columnconfigure(c, weight=1)
+        fields = tk.Frame(rb, bg=c["surface"])
+        fields.pack(fill="x", pady=(px(10), 0))
+        for col in range(3):
+            fields.columnconfigure(col, weight=1, uniform="rf")
         self.variables = {}
-        for i, (key, label) in enumerate(FIELDS):
-            box = ttk.Frame(fields, padding=(0, 0, 10, 6))
+        order = [k for k, _ in FIELDS if k != "title"]
+        for key, label in FIELDS:
+            box = tk.Frame(fields, bg=c["surface"])
             if key == "title":
-                box.grid(row=2, column=0, columnspan=4, sticky="ew")
+                box.grid(row=2, column=0, columnspan=3, sticky="ew", pady=(0, px(6)))
             else:
-                idx = [k for k, _ in FIELDS if k != "title"].index(key)
-                box.grid(row=idx // 3, column=idx % 3, sticky="ew")
-            ttk.Label(box, text=label, style="Muted.TLabel").pack(anchor="w")
+                idx = order.index(key)
+                box.grid(row=idx // 3, column=idx % 3, sticky="ew", padx=(0, px(8)), pady=(0, px(6)))
+            tk.Label(box, text=label.upper(), bg=c["surface"], fg=c["muted"], font=(font("small")[0], 8, "bold")).pack(anchor="w", pady=(0, px(2)))
             value = tk.StringVar()
             self.variables[key] = value
-            ttk.Entry(box, textvariable=value).pack(fill="x")
+            W.RoundEntry(box, textvariable=value).pack(fill="x")
         self.notes_label = tk.StringVar()
-        ttk.Label(review, textvariable=self.notes_label, style="Muted.TLabel", wraplength=760, justify="left").pack(anchor="w", pady=(2, 4))
-        ttk.Label(review, text="Specifications / notes from the RFQ", style="Muted.TLabel").pack(anchor="w")
-        self.notes = ScrolledText(review, width=30, height=3, wrap="word")
-        self.notes.pack(fill="x")
-        buttons = ttk.Frame(review)
-        buttons.pack(fill="x", pady=8)
-        ttk.Button(buttons, text="Add line", command=self.add).pack(side="left")
-        ttk.Button(buttons, text="Remove line", command=self.remove).pack(side="left", padx=6)
-
+        tk.Label(rb, textvariable=self.notes_label, bg=c["surface"], fg=c["muted"], font=font("small"), wraplength=px(760), justify="left", anchor="w").pack(anchor="w", pady=(0, px(4)))
+        tk.Label(rb, text="SPECIFICATIONS / NOTES FROM THE RFQ", bg=c["surface"], fg=c["muted"], font=(font("small")[0], 8, "bold")).pack(anchor="w", pady=(0, px(2)))
+        nb = W.RoundText(rb, height=3)
+        nb.pack(fill="x")
+        self.notes = nb.text
+        buttons = tk.Frame(rb, bg=c["surface"])
+        buttons.pack(fill="x", pady=(px(8), 0))
+        W.RoundButton(buttons, "Add line", "add", kind="secondary", compact=True, outer="surface", command=self.add).pack(side="left")
+        W.RoundButton(buttons, "Remove line", "archive", kind="secondary", compact=True, outer="surface", command=self.remove).pack(side="left", padx=px(6))
+        gui_theme.restyle_text(self.source)
         self.rebuild()
         self.set_status(skipped, paste)
         if paste:
@@ -133,7 +144,7 @@ class Review:
     def tags(self, row):
         ex = row.get("extraction") or {}
         if not ex:
-            return ()
+            return ("odd",)
         return ("warn",) if ex.get("needs_review") else ("ok",)
 
     def load_line(self, index):

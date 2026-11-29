@@ -32,32 +32,24 @@ class GuiSmoke(unittest.TestCase):
         self.patch = mock.patch.dict(sys.modules, {"tkinter": self.tk, "tkinter.ttk": self.ttk, "tkinter.filedialog": self.tk.filedialog,
                                                    "tkinter.messagebox": self.tk.messagebox, "tkinter.simpledialog": self.tk.simpledialog})
         self.patch.start()
-        for m in ("gui_newquote", "gui_datacenter", "gui_stockprice"):
+        for m in ("gui_newquote", "gui_datacenter", "gui_stockprice", "gui_customers", "gui_widgets", "gui_theme", "gui_icons", "gui_dialogs", "gui_dashboard"):
             sys.modules.pop(m, None)
         self.home = tempfile.mkdtemp(); os.environ["QUOTEMASTER_HOME"] = self.home
         self.tk.messagebox.askyesno.return_value = True
 
     def tearDown(self):
         self.patch.stop()
-        for m in ("gui_newquote", "gui_datacenter", "gui_stockprice"):
+        for m in ("gui_newquote", "gui_datacenter", "gui_stockprice", "gui_customers", "gui_widgets", "gui_theme", "gui_icons", "gui_dialogs", "gui_dashboard"):
             sys.modules.pop(m, None)
 
     def test_all_modules_compile(self):
         import py_compile
-        for f in ("editor.py", "rfq_review.py", "gui_newquote.py", "gui_datacenter.py", "gui_stockprice.py"):
+        for f in ("editor.py", "rfq_review.py", "gui_newquote.py", "gui_datacenter.py", "gui_stockprice.py", "gui_theme.py", "gui_widgets.py", "gui_icons.py",
+                  "gui_dialogs.py", "gui_customers.py", "gui_dashboard.py"):
             py_compile.compile(str(ROOT / f), doraise=True)
 
-    def test_new_quote_dialog_requires_customer_and_confirmation(self):
-        gn = importlib.import_module("gui_newquote")
-        got = []
-        d = gn.NewQuoteDialog(mock.MagicMock(), [{"id": "1", "title": "x", "uom": "pcs", "qty": "2"}], got.append)
-        d.create(); self.assertEqual(got, [])                       # no customer
-        d.v["customer"].set("ACME LLC"); d.create(); self.assertEqual(got, [])   # terms not confirmed
-        d.confirm.set(True); d.create()
-        self.assertEqual(len(got), 1)
-        self.assertEqual(got[0]["meta"]["customer"], "ACME LLC")
-        self.assertEqual(got[0]["meta"]["number"], "")
-        self.assertEqual(got[0]["meta"]["payment"], "30 DAYS")
+    # The New-quotation dialog now uses real rounded widgets and the customer picker (V2.3.1); it is tested with a REAL Tk window in
+    # tests/test_v231_gui.py (NewQuotationDialog), not with this mock.
 
     def test_data_center_import_rollback_flow(self):
         from tests.test_v22_core import ls

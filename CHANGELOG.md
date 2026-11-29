@@ -1,6 +1,26 @@
 # QuoteMaster changelog
 
-## 2.3.0 (this release)
+## 2.3.1 (this release): customer management and premium interface
+**Added**
+- **Customer Master** (`qm/customers.py`, migration `004_customers.sql`): a permanent local customer list with name (the only required field), code, address, city, emirate, country, contact number, e-mail, TRN, payment terms, notes and any number of contacts. Add, edit, search, archive and restore. Exact duplicates (same name after case / punctuation / spacing, same code or same TRN) are blocked; similar names ("... LLC" vs "...") are flagged for you to decide. Archived customers keep their history and can be restored.
+- **Customer list import** from Excel or CSV with a preview (new / duplicate / possible duplicate / repeated in file / no name), optional "fill empty fields only", and an automatic database backup before anything is written. All-or-nothing: a failed import changes nothing.
+- **Searchable customer dropdown** in the quotation workspace and the new-quotation dialog: alphabetical, filters as you type (partial words, any order), arrow keys / Enter / Escape / Tab, a pinned **+ Add New Customer** row, and quick-add without leaving the quotation. Selecting a customer fills the address and payment terms; everything stays editable for that quotation. A name that is not in the list can still be used for one quotation and saved with one click.
+- **Attention / Concerned Person** field directly below the customer: free text (titles, spelling and capitalisation exactly as typed), suggestions only from the selected customer's own contacts, "+ Add Contact", and an offer to remember a new person for next time. A contact is never suggested for another customer, and the field is optional. The person appears after "Attn:" in the Word and PDF quotation exactly as typed.
+- **Premium interface** in the brand palette (Deep Navy #0C304A, Ocean Blue #12668A, Emerald #098A76, Mint #5EE0AC, Soft White #F0F5F7), light and dark: sidebar with vector icons, application header, dashboard with live metrics, rounded cards / buttons / inputs with anti-aliased corners and subtle depth, themed dialogs for messages, errors and confirmations, progress indicator while an enquiry is read, redesigned RFQ review and new-quotation dialogs.
+- **Quotation workspace** arranged as A Customer information, B Quotation information, C Product information, D Quotation actions (pinned at the bottom). The window scrolls on small screens.
+- **Display scaling**: Windows DPI awareness, all sizes follow 100%-200% scaling, icons are vector and sharp at every scale, the sidebar collapses to icons (with hover names) and the action bar adapts on narrow windows.
+- Command line: `--customer-add NAME [--contact NAME]`, `--customer-list`, `--customer-import FILE [--commit]`.
+- Tests: 140 -> 202 (62 new: customer logic, real-window interface tests, layout at 4 resolutions x 4 scalings).
+- Windows build: upgrade from the published 2.3.0 and 2.2.0 installers, automatic pre-migration backup, database schema 4, customers and contacts surviving restart, upgrade, uninstall and reinstall; test report, validation report and screenshots attached to the release.
+
+**Changed**
+- Database schema 3 -> 4 (additive: two new tables; nothing existing is touched; reversible).
+- The quotation customer field is now the dropdown; the job stores `customer_id` beside the customer name (older quotations open unchanged).
+- Message boxes and prompts use the themed dialogs.
+
+**Unchanged (verified by the existing tests)**: RFQ extraction, OCR, product identification, price suggestions, confidence indicators, approval workflow, commercial calculations, the MILAB Word / PDF quotation layout, existing databases and saved quotations.
+
+## 2.3.0
 **Fixed**
 - RFQ import found no lines in the owner's enquiry `1. Gilson — F171703 — 10 Nos. / 2. Thermo Scientific — 368632 — 10 Nos.` (Word and PDF). The rigid 2.2 templates were replaced by a layout-independent engine. The enquiry is now a mandatory regression in Word, PDF, Word auto-numbering, pasted text and scanned PDF, and the installed app re-checks it in its self-test.
 - Windows data folder creation (`qm/paths.py`): `PureWindowsPath` has no `mkdir()`; the installed 2.2 build would have stopped at start-up without `QUOTEMASTER_HOME`. (Fixed in the 2.2.0 release build as well.)
