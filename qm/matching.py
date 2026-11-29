@@ -21,11 +21,24 @@ def extract_codes(item):
     """Candidate probe strings from the item (offered catalogue + RFQ text). Probes only: a code counts
     as a candidate ONLY if it exactly matches a record in the database."""
     seen, out = set(), []
-    for src in (item.get("catalog", ""), item.get("rfq_title", ""), item.get("rfq_spec", ""), item.get("title", "")):
+    for explicit in (item.get("rfq_catalog"), item.get("catalog")):        # a catalogue number typed on its own line is probed verbatim (it may contain spaces)
+        e = re.sub(r"\s+", " ", str(explicit or "")).strip()
+        if e and any(ch.isdigit() for ch in e) and _fold(e) not in seen:
+            seen.add(_fold(e))
+            out.append(e)
+    for src in (item.get("catalog", ""), item.get("rfq_catalog", ""), item.get("rfq_title", ""), item.get("rfq_spec", ""), item.get("title", "")):
         for tok in _CODE.findall(src or ""):
-            if any(ch.isdigit() for ch in tok) and _fold(tok) not in seen:
-                seen.add(_fold(tok))
-                out.append(tok.strip(".-/"))
+            tok = tok.strip(".-/")
+            variants = [tok]
+            parts = tok.split("-")
+            # a word glued to a code by a hyphen ('STRIPS-AB-0266') also yields the code itself ('AB-0266'): a probe only,
+            # it counts only if it matches a catalogue number exactly
+            if len(parts) > 2 and parts[0].isalpha() and len(parts[0]) > 3:
+                variants.append("-".join(parts[1:]))
+            for v in variants:
+                if any(ch.isdigit() for ch in v) and _fold(v) not in seen:
+                    seen.add(_fold(v))
+                    out.append(v)
     return out
 
 

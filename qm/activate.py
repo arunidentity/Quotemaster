@@ -126,7 +126,12 @@ def _upsert(db, ix, rec, ctype, source, batch, res):
     db.execute("UPDATE customers SET customer_type=?, source=?, source_batch=?, branch=?, ledger_group=?, website=? WHERE id=?",
                (ctype, source, batch, extra.get("branch", ""), extra.get("ledger_group", ""), extra.get("website", ""), cid))
     res["added"] += 1
+    trn_seen = False
     for d in dup["possible"]:
+        if d["why"].startswith("same TRN"):                    # a group sharing a TRN is queued once (against its first member), not pairwise
+            if trn_seen:
+                continue
+            trn_seen = True
         res["review"] += _queue(db, d["id"], cid, d["why"])
     return cid
 
@@ -222,3 +227,33 @@ def unmatched_invoice_customers(db):
         if resolve(db, r["customer"]) is None:
             out.append({"customer": r["customer"], "lines": r["n"]})
     return out
+
+
+# ------------------------------------------------------------------ GUI / CLI entry points (backup first, audit trail)
+def _backup(db):
+    from . import datacenter as dc, maintenance
+    f = dc._db_file(db)
+    if f:
+        db.commit()
+        b = maintenance.backup_now("auto-preimport", f)
+        return str(b) if b else None
+    return None
+
+
+def _audit(db, action, detail):
+    db.execute("INSERT INTO audit_log(at,actor,action,detail_json) VALUES(?,?,?,?)", (_now(), "operator", action, __import__("json").dumps(detail)))
+    db.commit()
+
+
+def run_ledger_activation(db):
+    b = _backup(db)
+    res = customers_from_ledger(db)
+    _audit(db, "customers_activated", dict(res, source="ledger", backup=b))
+    return dict(res, backup=b)
+
+
+def run_prospect_import(db, path):
+    b = _backup(db)
+    res = prospects_from_workbook(db, path)
+    _audit(db, "prospects_imported", dict(res, backup=b))
+    return dict(res, backup=b)

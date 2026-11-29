@@ -86,9 +86,9 @@ class Records(unittest.TestCase):
         with self.assertRaises(C.DuplicateCustomer) as cm:
             C.add(self.c, "A Completely Different Name", code="syn-1")
         self.assertIn("customer code", str(cm.exception))
-        with self.assertRaises(C.DuplicateCustomer) as cm:
-            C.add(self.c, "Another Different Name", trn="100000000000003")
-        self.assertIn("TRN", str(cm.exception))
+        d = C.find_duplicates(self.c, "Another Different Name", trn="100000000000003")      # shared TRN: branch / group company -> review, never block
+        self.assertEqual((len(d["exact"]), len(d["possible"])), (0, 1))
+        self.assertIn("TRN", d["possible"][0]["why"])
         d = C.find_duplicates(self.c, "Al Synthetic Trading")
         self.assertEqual((len(d["exact"]), len(d["possible"])), (0, 1))     # only the legal form differs: warn, do not block
         C.add(self.c, "Al Synthetic Trading")
@@ -159,8 +159,8 @@ class BulkImport(unittest.TestCase):
         self.assertTrue(pv["ok"])
         self.assertEqual(self.c.execute("SELECT COUNT(*) FROM customers").fetchone()[0], before)
         st = [r["status"] for r in pv["rows"]]
-        self.assertEqual(st, ["NEW", "FILE_DUPLICATE", "DUPLICATE", "DUPLICATE", "POSSIBLE", "INVALID"])
-        self.assertEqual(pv["counts"], {"NEW": 1, "FILE_DUPLICATE": 1, "DUPLICATE": 2, "POSSIBLE": 1, "INVALID": 1})
+        self.assertEqual(st, ["NEW", "FILE_DUPLICATE", "DUPLICATE", "POSSIBLE", "POSSIBLE", "INVALID"])
+        self.assertEqual(pv["counts"], {"NEW": 1, "FILE_DUPLICATE": 1, "DUPLICATE": 1, "POSSIBLE": 2, "INVALID": 1})
         self.assertEqual(pv["mapping"]["contact_name"], "Attention")
         self.assertIn("TRN", pv["rows"][3]["message"] + pv["rows"][3]["match"]["why"])
 
@@ -226,7 +226,7 @@ class Persistence(unittest.TestCase):
         c.commit()
         c.close()
         st = maintenance.startup()                              # the app starts: automatic backup FIRST, then migration to 4
-        self.assertTrue(st["ok"] and st["version"] == 4, st)
+        self.assertTrue(st["ok"] and st["version"] == 5, st)
         self.assertTrue(st["backup"] and Path(st["backup"]).is_file())
         self.assertEqual(sqlite3.connect(st["backup"]).execute("SELECT MAX(version) FROM schema_migrations").fetchone()[0], 3)
         c = qdb.connect(db)
@@ -236,7 +236,7 @@ class Persistence(unittest.TestCase):
         c.close()
         # "restart": brand-new connections and a second start-up
         st = maintenance.startup()
-        self.assertEqual((st["version"], st["backup"]), (4, None))
+        self.assertEqual((st["version"], st["backup"]), (5, None))
         c = qdb.connect(db)
         self.assertEqual(C.search(c, "synthetic")[0]["city"], "Abu Dhabi")
         self.assertEqual([x["name"] for x in C.contacts(c, cid)], ["Prof. Konstantin"])

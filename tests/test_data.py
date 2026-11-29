@@ -25,11 +25,11 @@ def loaded():
 
 class Migrations(unittest.TestCase):
     def test_up_down_up_and_backup_restore(self):
-        c = qdb.connect(); self.assertEqual(qdb.migrate(c), 4)
+        c = qdb.connect(); self.assertEqual(qdb.migrate(c), 5)
         self.assertEqual(qdb.rollback(c, 1), 1)
         tables = {r[0] for r in c.execute("select name from sqlite_master where type='table'")}
         self.assertNotIn("corrections", tables); self.assertIn("stock_items", tables)
-        self.assertEqual(qdb.migrate(c), 4); self.assertEqual(qdb.rollback(c, 0), 0); self.assertEqual(qdb.migrate(c), 4)
+        self.assertEqual(qdb.migrate(c), 5); self.assertEqual(qdb.rollback(c, 0), 0); self.assertEqual(qdb.migrate(c), 5)
         tmp = Path(tempfile.mkdtemp()); c2 = qdb.connect(tmp / "a.db"); qdb.migrate(c2); c2.execute("insert into audit_log(at,action) values('x','keep')"); c2.commit()
         qdb.backup(c2, tmp / "b.bak"); c2.execute("delete from audit_log"); c2.commit()
         qdb.restore(tmp / "b.bak", tmp / "r.db"); self.assertEqual(sqlite3.connect(tmp / "r.db").execute("select action from audit_log").fetchone()[0], "keep")

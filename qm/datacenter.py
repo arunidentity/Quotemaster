@@ -494,7 +494,7 @@ def _db_file(db):
         return None
 
 
-def commit(db, pv, *, snapshot_asof=None, currency=None, note="", actor="operator", supersede=False, allow_reimport=False, backup=True):
+def commit(db, pv, *, snapshot_asof=None, currency=None, note="", actor="operator", supersede=False, allow_reimport=False, backup=True, defaults=None):
     """Write a validated preview in ONE transaction after an automatic database backup. Returns the batch id."""
     p = PROFILES[pv["profile"]]
     if not pv.get("ok"):
@@ -538,6 +538,9 @@ def commit(db, pv, *, snapshot_asof=None, currency=None, note="", actor="operato
             row = dict(r)
             if "currency" in cols and not row.get("currency"):
                 row["currency"] = cur
+            for k, v in (defaults or {}).items():           # file-level values the sheet does not carry (e.g. manufacturer, list version)
+                if k in cols and v and not row.get(k):
+                    row[k] = v
             if "raw_json" in cols:
                 row["raw_json"] = json.dumps({k: (dec_text(v) if isinstance(v, Decimal) else v) for k, v in r.items() if not k.startswith("_")}, ensure_ascii=False, default=str)
             out.append([bid] + [(dec_text(row.get(c)) if isinstance(row.get(c), Decimal) else row.get(c)) for c in cols])
@@ -700,6 +703,38 @@ def _fin_ledger(r):
     trn = r.get("trn")
     if trn and not re.fullmatch(r"\d{15}", re.sub(r"\D", "", trn) if re.sub(r"\D", "", trn) else "x"):
         fl.append("MALFORMED_TRN")
+    r["_flags"] = fl
+
+
+def _pct(text):
+    """Discount text -> percentage Decimal. '20%' / 20 -> 20 ; 0.2 (no % sign) -> 20 (fraction, flagged)."""
+    s = str(text).strip()
+    pct = s.endswith("%")
+    d = parse_dec(s.rstrip("%"), "discount")
+    if d is None:
+        return None, False
+    if not pct and abs(d) <= 1 and d != 0:
+        return d * 100, True
+    return d, False
+
+
+def _fin_price_list(r):
+    fl = []
+    lp, net = r.get("list_price"), r.get("net_price")
+    disc = r.get("discount")
+    if lp is None and net is None:
+        raise ValueError("neither a list price nor a net price")
+    if disc not in (None, ""):
+        pc, assumed = _pct(disc)
+        r["discount"] = dec_text(pc) if pc is not None else None
+        if assumed:
+            fl.append("DISCOUNT_READ_AS_FRACTION")
+        if net is None and lp is not None and pc is not None:
+            r["net_price"] = (lp * (Decimal(100) - pc) / Decimal(100)).quantize(Decimal("0.0001"))
+            fl.append("NET_COMPUTED_FROM_DISCOUNT")
+    if net is None and r.get("net_price") is None:
+        fl.append("NO_NET_PRICE")
+    r["sku"] = r.get("sku") or ""
     r["_flags"] = fl
 
 
@@ -901,6 +936,24 @@ _reg(Profile(
      F("landed_cost", "dec", False, ("landed cost", "landed", "landed unit cost"), "Landed unit cost (AED)")],
     ["supplier", "quote_ref", "quote_date", "valid_until", "sku", "description", "uom", "pack_size", "unit_price", "currency", "price_basis", "landed_cost",
      "dedupe_key", "source_ref"], key_fields=("supplier", "quote_ref", "sku", "unit_price", "pack_size"), dup_policy="occurrence", has_raw=False, internal=True))
+
+_reg(Profile(
+    "price_list", "Manufacturer price list", "Reusable list-price import for ANY manufacturer: catalogue no., pack, currency, list price, discount, net price, effective date, version.",
+    "price_list_items",
+    [F("manufacturer", "text", False, ("manufacturer", "brand", "make", "supplier"), "Manufacturer"),
+     F("sku", "code", True, ("cat no", "catalogue no", "catalog no", "catalogue number", "catalog number", "part no", "part number", "item code", "product code", "order no", "order number", "sku", "code"), "Catalogue no."),
+     F("description", "text", False, ("description", "item description", "product", "product name", "title", "name"), "Description"),
+     F("pack_size", "text", False, ("pack size", "pack", "pack qty", "pkg", "packaging", "qty per pack", "unit size"), "Pack size"),
+     F("uom", "text", False, ("uom", "unit", "unit of measure"), "Unit"),
+     F("currency", "text", False, ("currency", "ccy"), "Currency"),
+     F("list_price", "dec", False, ("list price", "price", "unit price", "catalogue price", "catalog price", "rrp", "msrp"), "List price"),
+     F("discount", "text", False, ("discount", "discount %", "disc", "disc %", "discount percent"), "Discount (%)"),
+     F("net_price", "dec", False, ("net price", "net purchase price", "our price", "purchase price", "dealer price", "cost price", "net"), "Net purchase price"),
+     F("effective_date", "date", False, ("effective date", "valid from", "price date", "date"), "Effective date"),
+     F("list_version", "text", False, ("version", "price list version", "revision", "list version"), "List version")],
+    ["manufacturer", "sku", "description", "pack_size", "uom", "currency", "list_price", "discount", "net_price", "effective_date", "list_version", "dedupe_key", "source_ref"],
+    key_fields=("manufacturer", "sku", "pack_size", "list_price", "net_price"), dup_policy="occurrence", finalize=_fin_price_list, has_raw=False, internal=True,
+    notes="A price list is COST/LIST evidence. It is never a verified landed cost and never a selling price. Catalogue numbers are kept exactly as written."))
 
 _reg(Profile(
     "derived_report", "Churned / Dropped-item reports (derived views)", "Derived subsets of invoice history.", "invoice_history", [], [], derived=True,

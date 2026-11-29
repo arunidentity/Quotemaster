@@ -34,7 +34,7 @@ NAV = [("WORK", [("dashboard", "Dashboard", "dashboard", "show_dashboard"), ("im
                  ("customers", "Customers", "customers", "show_customers")]),
        ("CHECK", [("stock", "Stock and prices", "stock", "stock_prices"), ("checks", "Review checks", "checks", "review"),
                   ("release", "Release and approval", "release", "release"), ("export", "Export quotation", "export", "export")]),
-       ("DATA", [("datacenter", "Data Center", "data", "data_center"), ("finance", "Finance check", "finance", "finance_check"),
+       ("DATA", [("datacenter", "Data Center", "data", "data_center"), ("history", "Sales history", "search", "sales_history"), ("finance", "Finance check", "finance", "finance_check"),
                  ("backup", "Backup and data", "backup", "data_menu")])]
 ITEM_COLUMNS = (("id", "RFQ", 46, False), ("make", "Make", 130, False), ("catalog", "Cat. No.", 110, False), ("qty", "Qty", 56, False),
                 ("uom", "Unit", 56, False), ("title", "Description", 240, True), ("match", "Identification", 130, False), ("sugg", "Suggested AED", 116, False))
@@ -749,6 +749,10 @@ class Editor:
         from gui_datacenter import DataCenter
         DataCenter(self.root)
 
+    def sales_history(self):
+        from gui_history import SalesHistory
+        SalesHistory(self.root)
+
     def finance_check(self):
         """INTERNAL reconciliation of the imported finance records (never part of a customer document)."""
         from qm import db as qdb, finance
@@ -987,13 +991,14 @@ def launch(smoke_out=None):
                 try:
                     ed.status.set("smoke")
                     from gui_datacenter import DataCenter
+                    from gui_history import SalesHistory
                     from gui_newquote import NewQuoteDialog
                     from gui_stockprice import StockPrices
                     from qm import newjob
                     import rfq_import
                     raw, rows, skipped = rfq_import.read_file(paths.app_root() / "assets" / "samples" / "Sample RFQ - Gilson and Thermo.pdf")
                     review = Review(root, "smoke", lambda r, p: False, raw, rows, skipped)
-                    for win in (DataCenter(root).win,
+                    for win in (DataCenter(root).win, SalesHistory(root).win,
                                 NewQuoteDialog(root, [{"id": "1", "title": "x", "uom": "pcs", "qty": "1"}], lambda j: None).win,
                                 StockPrices(root, newjob.fresh_job_from_rfq([{"id": "1", "title": "x", "uom": "pcs", "qty": "1"}], "SMOKE"), lambda: None).win,
                                 review.window):

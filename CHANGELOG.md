@@ -1,5 +1,15 @@
 # QuoteMaster changelog
 
+## 2.4.0 - Real-data activation (Customer Master, inventory, sales history, price lists)
+
+- **Customer Master activation** (`qm/activate.py`): the Tally customer list becomes searchable customers in one click (Data Center > Customers). Repeat imports create no duplicates and never overwrite typed values or contacts. A shared TRN, a similar name or a 2027-workbook match is **never merged automatically**: it goes to a review list (keep both / merge, the old name stays as an alias). Aliases, branch, group and website fields; prospects (2027 lead workbook) are kept apart from customers.
+- **Inventory**: the movement workbook is recognised (`Item Name1`, `Cat No`, `Cat No 2`, `Closing Amt`, `Last Sold Price`); items with no quantity of any kind show "NO STOCK RECORDED"; a catalogue number typed on its own (even with spaces) or glued to a word in the description is probed exactly; an exact catalogue match always ranks first. Physical stock is never shown as available-to-promise; the valuation snapshot is never added to the movement report.
+- **Sales history** window (Data Center area): search by description words, catalogue, customer (aliases included), invoice, dates, unit; last / min / max / median over comparable lines only; approve a link between invoice wording and a catalogue number.
+- **Manufacturer price lists**: one reusable profile for any manufacturer (worksheet, heading row and columns chosen on screen; manufacturer, version, effective date can be typed when the sheet lacks them; discount % read safely; net price computed and flagged).
+- **Commercial fields kept apart**: historical quoted, last invoiced, last selling (inventory report), inventory book value, supplier list price, discounted purchase price, verified landed cost, proposed selling; GP % only against a verified landed cost (target 15 %); warnings for stale lists, currency, pack and missing cost.
+- **Data Center Overview**: counts, freshness and warnings per dataset.
+- Database schema 5 (additive; migration 005 can be rolled back). Upgrade from 2.2.x / 2.3.x keeps all data (automatic backup first).
+
 ## 2.3.1 (this release): customer management and premium interface
 **Added**
 - **Customer Master** (`qm/customers.py`, migration `004_customers.sql`): a permanent local customer list with name (the only required field), code, address, city, emirate, country, contact number, e-mail, TRN, payment terms, notes and any number of contacts. Add, edit, search, archive and restore. Exact duplicates (same name after case / punctuation / spacing, same code or same TRN) are blocked; similar names ("... LLC" vs "...") are flagged for you to decide. Archived customers keep their history and can be restored.

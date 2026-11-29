@@ -31,7 +31,7 @@ def _latest_batch(db):
 class _Index:
     def __init__(self, db, batch):
         self.batch = batch
-        self.rows = [dict(r) for r in db.execute("SELECT * FROM stock_items WHERE batch_id=?", (batch["id"],))]
+        self.rows = [dict(r, _movement_report=(batch["source_type"] == "inventory_movement")) for r in db.execute("SELECT * FROM stock_items WHERE batch_id=?", (batch["id"],))]
         self.inv = {}
         self.by_code = {}
         for i, r in enumerate(self.rows):
@@ -91,6 +91,10 @@ def _qty_status(row, item, need):
         on_hand = None
     atp = Decimal(row["atp"]) if row.get("atp") not in (None, "") else None
     if on_hand is None:
+        if row.get("_movement_report"):
+            # inventory-movement report: an item with no opening, inward, outward, closing quantity or value has nothing recorded
+            if all(row.get(k) in (None, "", "0") for k in ("opening_qty", "qty_in", "qty_out", "closing_value")):
+                return "OUT", "NO STOCK RECORDED (the stock report shows no quantity or value of any kind for this item)"
         return "UNKNOWN", "stock quantity not supplied"
     if on_hand <= 0:
         return "OUT", f"NOT IN STOCK (closing quantity {on_hand})"
@@ -208,7 +212,7 @@ def recommend(db, item, today=None, max_noncompliant=3):
             out["blocked"].append(cand)
             continue
         cands.append(cand)
-    order = lambda c: (c["tier"], 0 if c["exact"] else 1, -c["overlap"], -(Decimal(c["physical_qty"]) if c.get("physical_qty") not in (None, "") else Decimal(0)))
+    order = lambda c: (0 if c["exact"] and c["tier"] < 3 else 1, c["tier"], 0 if c["exact"] else 1, -c["overlap"], -(Decimal(c["physical_qty"]) if c.get("physical_qty") not in (None, "") else Decimal(0)))
     cands.sort(key=order)
     good = [c for c in cands if c["tier"] < 3][:8]
     bad = [c for c in cands if c["tier"] == 3][:max_noncompliant]

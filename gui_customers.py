@@ -148,7 +148,13 @@ class CustomerDialog(tk.Toplevel):
         add("address", "ADDRESS", 4, span=2)
         add("city", "CITY", 5, 0)
         add("emirate", "EMIRATE", 5, 1)
-        add("notes", "ADDITIONAL NOTES", 6, span=2, text=True)
+        if customer:
+            from qm import activate
+            with closing(open_db()) as db:
+                cur["aliases"] = "; ".join(activate.aliases(db, customer["id"]))
+        add("branch", "BRANCH", 6, 0)
+        add("aliases", "ALSO KNOWN AS  (other names it appears under, separate with ;)", 6, 1)
+        add("notes", "ADDITIONAL NOTES", 7, span=2, text=True)
         # contacts
         card2 = W.Card(wrap, radius=12, pad=18)
         card2.pack(fill="x", padx=px(16), pady=(0, px(14)))
@@ -247,6 +253,15 @@ class CustomerDialog(tk.Toplevel):
                     C.update(db, cid, **v)
                 else:
                     cid = C.add(db, **v)
+                from qm import activate
+                db.execute("UPDATE customers SET branch=? WHERE id=?", (v.get("branch", ""), cid))
+                for al in [a.strip() for a in v.get("aliases", "").split(";") if a.strip()]:
+                    hit = activate.resolve(db, al)
+                    if hit and hit["id"] != cid:
+                        messagebox.showwarning("Alias not added", f"“{al}” is already the name of another customer (“{hit['name']}”). It was not added as an alias.", parent=self)
+                    else:
+                        activate.add_alias(db, cid, al, "manual", _commit=False)
+                db.commit()
                 for x in self.contacts:
                     if x["removed"]:
                         if x["id"]:
@@ -294,7 +309,7 @@ class CustomerPicker(tk.Frame):
         self.wide = False
         tk.Label(self.cust_block, text="CUSTOMER", bg=c[outer], fg=c["muted"], font=(gui_theme.FONT, 9, "bold"), anchor="w").pack(anchor="w", pady=(0, px(2)))
         self.combo = W.SearchCombo(self.cust_block, self._customers, lambda r: r["name"], self._selected, on_add=self._add_customer, add_label="+ Add New Customer",
-                                   secondary=lambda r: " · ".join(x for x in (r.get("city"), r.get("code")) if x), free_text=True, on_change=self._name_typed,
+                                   secondary=lambda r: " · ".join(x for x in ("PROSPECT" if r.get("customer_type") == "prospect" else "", r.get("branch"), r.get("city"), r.get("code")) if x), free_text=True, on_change=self._name_typed,
                                    outer=outer, empty_text="No customer matches — add it below", hint_when_empty="No matching customer. Press Enter to add it.")
         self.combo.pack(fill="x")
         self.hint = tk.Frame(self.cust_block, bg=c[outer])           # "not in Customer Master" notice
@@ -716,7 +731,7 @@ class CustomersPage(tk.Frame):
             iid = str(r["id"])
             self.ids[iid] = r
             tag = ("muted",) if r["status"] == "archived" else (("odd",) if i % 2 == 0 else ("even",))
-            self.tree.insert("", "end", iid=iid, values=(r["name"] + ("  (archived)" if r["status"] == "archived" else ""), r["code"] or "", r["city"] or "", r["phone"] or "",
+            self.tree.insert("", "end", iid=iid, values=(r["name"] + ("  (archived)" if r["status"] == "archived" else "") + ("  (prospect)" if r.get("customer_type") == "prospect" else ""), r["code"] or "", r["city"] or "", r["phone"] or "",
                                                          ncontacts.get(r["id"], 0)), tags=tag)
         self.count.configure(text=f"{cnt['active']} active customer(s)" + (f", {cnt['archived']} archived" if cnt["archived"] else "") + (f" · {len(rows)} shown" if self.q.get().strip() else ""))
         if select and str(select) in self.ids:
@@ -741,7 +756,14 @@ class CustomersPage(tk.Frame):
             contacts = C.contacts(db, r["id"])
         self.detail_title.configure(text=r["name"])
         lines = []
-        for k, lab in (("code", "Code"), ("address", "Address"), ("city", "City"), ("emirate", "Emirate"), ("country", "Country"), ("phone", "Phone"), ("email", "E-mail"),
+        if r.get("customer_type") in ("existing", "prospect"):
+            lines.append("Type: " + ("Existing customer (Tally)" if r["customer_type"] == "existing" else "PROSPECT (2027 lead list, not a customer)"))
+        from qm import activate
+        with closing(open_db()) as db:
+            al = activate.aliases(db, r["id"])
+        if al:
+            lines.append("Also known as: " + "; ".join(al[:6]) + (" ..." if len(al) > 6 else ""))
+        for k, lab in (("branch", "Branch"), ("ledger_group", "Group"), ("website", "Website"), ("code", "Code"), ("address", "Address"), ("city", "City"), ("emirate", "Emirate"), ("country", "Country"), ("phone", "Phone"), ("email", "E-mail"),
                        ("trn", "TRN"), ("payment_terms", "Payment terms"), ("notes", "Notes")):
             if (r.get(k) or "").strip():
                 lines.append(f"{lab}: {r[k]}")

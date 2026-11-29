@@ -127,13 +127,16 @@ def search(db, query="", include_archived=False, limit=None):
     contacts = {}
     for r in db.execute("SELECT customer_id, name FROM customer_contacts WHERE status='active'"):
         contacts.setdefault(r["customer_id"], []).append(r["name"])
+    alias = {}
+    for r in db.execute("SELECT customer_id, alias FROM customer_aliases"):
+        alias.setdefault(r["customer_id"], []).append(r["alias"])
     out = []
     for r in rows:
-        hay = " ".join([r["name"], r["code"] or "", r["city"] or "", r["emirate"] or "", r["trn"] or "", r["email"] or "",
-                        r["phone"] or ""] + contacts.get(r["id"], [])).casefold()
+        hay = " ".join([r["name"], r["code"] or "", r["city"] or "", r["emirate"] or "", r["trn"] or "", r["email"] or "", r.get("branch") or "",
+                        r["phone"] or ""] + contacts.get(r["id"], []) + alias.get(r["id"], [])).casefold()
         if all(t in hay for t in q):
             # names that START with what was typed come first, then alphabetical
-            r["_rank"] = 0 if r["name"].casefold().startswith(q[0]) else 1
+            r["_rank"] = (0 if r["name"].casefold().startswith(q[0]) else 1) + (2 if r.get("customer_type") == "prospect" else 0)
             out.append(r)
     out.sort(key=lambda r: (r["_rank"], r["name"].casefold()))
     for r in out:

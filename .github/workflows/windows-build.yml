@@ -24,7 +24,7 @@ jobs:
       - name: Version check
         shell: pwsh
         run: |
-          $v = (Get-Content VERSION).Trim(); if ($v -ne "2.3.1") { throw "VERSION is $v, expected 2.3.1" }
+          $v = (Get-Content VERSION).Trim(); if ($v -ne "2.4.0") { throw "VERSION is $v, expected 2.4.0" }
           "QM_VERSION=$v" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
       - name: Unit + integration tests (source)
         shell: pwsh
@@ -80,7 +80,7 @@ jobs:
           if (-not (Test-Path $f)) { throw "installer missing" }
           Get-FileHash $f -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $f -Leaf)" } | Set-Content dist-installer\SHA256SUMS.txt
           Get-Content dist-installer\SHA256SUMS.txt
-      - name: Installer acceptance - clean install, upgrade from 2.3.0 and 2.2.0, customers survive restart / upgrade / uninstall + reinstall
+      - name: Installer acceptance - clean install, upgrade from 2.3.1, 2.3.0 and 2.2.0, customers survive restart / upgrade / uninstall + reinstall
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -99,7 +99,7 @@ jobs:
           & "$dirA\unins000.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART | Out-Null; Start-Sleep 3
           # 2) upgrades from earlier published installers, with customers, restart and uninstall + reinstall
           New-Item -ItemType Directory -Force base | Out-Null
-          foreach ($base in @(@{tag="v2.3.0-ci"; ver="2.3.0"}, @{tag="v2.2.0-ci"; ver="2.2.0"})) {
+          foreach ($base in @(@{tag="v2.3.1-ci"; ver="2.3.1"}, @{tag="v2.3.0-ci"; ver="2.3.0"}, @{tag="v2.2.0-ci"; ver="2.2.0"})) {
             $v = $base.ver; "--- upgrade from $v ---" | Tee-Object -Append $log
             $dir = Join-Path $env:RUNNER_TEMP "qm-install-$v"; $home2 = Join-Path $env:RUNNER_TEMP "qm-home-$v"; $env:QUOTEMASTER_HOME = $home2
             gh release download $base.tag --repo $env:GITHUB_REPOSITORY --pattern "QuoteMaster_Setup_${v}_x64.exe" --dir base --clobber
@@ -119,7 +119,7 @@ jobs:
             Check (Test-Path "$home2\quotemaster.db") "upgrade kept the database"
             Check ((Get-ChildItem "$home2\backups" -Filter "*premigrate*.db" -ErrorAction SilentlyContinue).Count -ge 1) "an automatic pre-migration backup was taken"
             $ver = & python -c "import sqlite3;c=sqlite3.connect(r'$home2\quotemaster.db');print(c.execute('select max(version) from schema_migrations').fetchone()[0]);print(c.execute(""select count(*) from audit_log where action='keepme'"").fetchone()[0])"
-            Check ($ver[0] -eq "4") "database migrated to the customer schema (v4)"
+            Check ($ver[0] -eq "5") "database migrated to the real-data schema (v5)"
             Check ($ver[1] -eq "1") "existing database records were preserved"
             Check ((Get-FileHash "$home2\jobs\SYNTHETIC_saved_in_$v.json").Hash -eq $hashBefore) "upgrade kept saved quotations unchanged"
             & "$dir\QuoteMasterCLI.exe" --customer-add "SYNTHETIC CUSTOMER ALPHA" --contact "Prof. Konstantin" | Tee-Object -Append $log
@@ -198,8 +198,8 @@ jobs:
           "@
           $val -replace "(?m)^          ", "" | Set-Content release-docs\INSTALL_AND_UPGRADE_VALIDATION_${env:QM_VERSION}.md -Encoding utf8
           Copy-Item CHANGELOG.md release-docs\CHANGELOG.md
-          Copy-Item docs\LIMITATIONS_2.3.1.md release-docs\KNOWN_LIMITATIONS_AND_OUTSTANDING_ISSUES.md -ErrorAction SilentlyContinue
-          Copy-Item docs\DEVELOPMENT_PROGRESS_2.3.1.md release-docs\DEVELOPMENT_PROGRESS_${env:QM_VERSION}.md -ErrorAction SilentlyContinue
+          Copy-Item docs\LIMITATIONS_2.4.0.md release-docs\KNOWN_LIMITATIONS_AND_OUTSTANDING_ISSUES.md -ErrorAction SilentlyContinue
+          Copy-Item docs\DEVELOPMENT_PROGRESS_2.4.0.md release-docs\DEVELOPMENT_PROGRESS_${env:QM_VERSION}.md -ErrorAction SilentlyContinue
           Copy-Item logs\extraction_accuracy_*.md release-docs -ErrorAction SilentlyContinue
           $shots = @(); if (Test-Path docs\screenshots) { $shots += (Get-ChildItem docs\screenshots -Filter *.png) }
           if (Test-Path logs\screens_windows) { $shots += (Get-ChildItem logs\screens_windows -Filter *.png) }
@@ -213,6 +213,6 @@ jobs:
         run: |
           $tag = "v${env:QM_VERSION}-ci"
           gh release delete $tag --yes --cleanup-tag 2>$null
-          $notes = "Automated Windows build from commit ${env:GITHUB_SHA} (run ${env:GITHUB_RUN_ID}). Tests, frozen-app self-test, real-window interface tests and silent install / upgrade (from 2.3.0 and 2.2.0) / uninstall / reinstall checks passed on a GitHub windows-2022 runner. NOT yet validated on the owner's PC. Synthetic data only. Previous release v2.3.0-ci stays available as the fallback."
+          $notes = "Automated Windows build from commit ${env:GITHUB_SHA} (run ${env:GITHUB_RUN_ID}). Tests, frozen-app self-test, real-window interface tests and silent install / upgrade (from 2.3.1, 2.3.0 and 2.2.0) / uninstall / reinstall checks passed on a GitHub windows-2022 runner. NOT yet validated on the owner's PC. Synthetic data only. Previous release v2.3.1-ci stays available as the fallback."
           $files = @("dist-installer\QuoteMaster_Setup_${env:QM_VERSION}_x64.exe", "dist-installer\SHA256SUMS.txt") + (Get-ChildItem release-docs -File | ForEach-Object { $_.FullName })
           gh release create $tag @files --target $env:GITHUB_SHA --prerelease --title "QuoteMaster ${env:QM_VERSION} (automated Windows build)" --notes $notes

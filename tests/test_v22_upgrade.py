@@ -26,7 +26,7 @@ class Upgrade(Home):
         db, before = self.make_v21()
         self.assertGreater(before["invoice_history"], 0)
         st = maintenance.startup()
-        self.assertTrue(st["ok"]); self.assertEqual(st["version"], 4)
+        self.assertTrue(st["ok"]); self.assertEqual(st["version"], 5)
         self.assertTrue(st["backup"] and Path(st["backup"]).is_file())
         b = sqlite3.connect(st["backup"])
         self.assertEqual(b.execute("SELECT MAX(version) FROM schema_migrations").fetchone()[0], 2)     # backup is the V2.1 state
@@ -52,4 +52,4 @@ class Upgrade(Home):
     def test_second_startup_is_idempotent(self):
         self.make_v21()
         maintenance.startup(); st = maintenance.startup()
-        self.assertEqual(st["version"], 4); self.assertIsNone(st["backup"])
+        self.assertEqual(st["version"], 5); self.assertIsNone(st["backup"])

@@ -48,13 +48,13 @@ class Paths(Home):
 class Maintenance(Home):
     def test_first_run_creates_db_at_latest_schema(self):
         st = maintenance.startup()
-        self.assertTrue(st["ok"] and st["created"]); self.assertEqual(st["version"], 4)
+        self.assertTrue(st["ok"] and st["created"]); self.assertEqual(st["version"], 5)
 
     def test_pending_migration_takes_backup_first_and_keeps_data(self):
         db = paths.db_path(); c = qdb.connect(db); qdb.migrate(c, 1)
         c.execute("INSERT INTO audit_log(at,actor,action,detail_json) VALUES('t','a','keepme','{}')"); c.commit(); c.close()
         st = maintenance.startup()
-        self.assertEqual(st["version"], 4); self.assertTrue(st["backup"] and Path(st["backup"]).is_file())
+        self.assertEqual(st["version"], 5); self.assertTrue(st["backup"] and Path(st["backup"]).is_file())
         c = qdb.connect(db)
         self.assertEqual(c.execute("SELECT COUNT(*) FROM audit_log WHERE action='keepme'").fetchone()[0], 1)
         b = sqlite3.connect(st["backup"])
