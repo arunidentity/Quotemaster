@@ -1,0 +1,39 @@
+{
+ "id": "R037",
+ "kind": "PDF table, header set 1, order 3, no headings",
+ "note": "",
+ "items": [
+  {
+   "line": "1",
+   "make": "Starlab",
+   "catalog": "S1111-6801",
+   "description": "TipOne filter tips 200 µL, sterile, racked",
+   "qty": "100",
+   "unit": "Pcs"
+  },
+  {
+   "line": "2",
+   "make": "Bio-Rad",
+   "catalog": "1610747",
+   "description": "4x Laemmli sample buffer, 10 mL",
+   "qty": "3",
+   "unit": "EA"
+  },
+  {
+   "line": "3",
+   "make": "Heidolph",
+   "catalog": "036110010",
+   "description": "Magnetic stirrer Hei-Mix S",
+   "qty": "2",
+   "unit": "Set"
+  },
+  {
+   "line": "4",
+   "make": "Gilson",
+   "catalog": "F144059M",
+   "description": "PIPETMAN Classic P200, 20-200 µL",
+   "qty": "1000",
+   "unit": "Nos"
+  }
+ ]
+}

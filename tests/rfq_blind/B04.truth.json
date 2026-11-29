@@ -1,0 +1,30 @@
+{
+ "id": "B04",
+ "kind": "quantity column labelled 'Nos.' and unit inside description",
+ "items": [
+  {
+   "line": "1",
+   "make": "",
+   "catalog": "",
+   "description": "Gloves latex medium (box of 100)",
+   "qty": "40",
+   "unit": ""
+  },
+  {
+   "line": "2",
+   "make": "",
+   "catalog": "",
+   "description": "Face masks 3-ply (box of 50)",
+   "qty": "20",
+   "unit": ""
+  },
+  {
+   "line": "3",
+   "make": "",
+   "catalog": "",
+   "description": "Shoe covers (pack of 100)",
+   "qty": "10",
+   "unit": ""
+  }
+ ]
+}

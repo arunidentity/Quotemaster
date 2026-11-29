@@ -1,0 +1,14 @@
+From: buyer@example.invalid
+Subject: RFQ R058
+
+Dear Team,
+
+Request you to quote for:
+
+- Borosil, Volumetric flask class A, 100 mL, 1000D29, 100 Pack
+- Axygen, Universal pipette tips 1000 µL, blue, bulk, T-1000-B, 12 EA
+- Whatman, Qualitative filter paper Grade 1, 125 mm, 1001-125, 25 Nos
+
+Regards,
+Buyer
+Tel: +971 2 000 0000

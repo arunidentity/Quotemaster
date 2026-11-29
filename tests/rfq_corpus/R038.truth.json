@@ -1,0 +1,23 @@
+{
+ "id": "R038",
+ "kind": "PDF numbered text, style 1, sep ' | '",
+ "note": "",
+ "items": [
+  {
+   "line": "1",
+   "make": "Agilent",
+   "catalog": "5190-1599",
+   "description": "",
+   "qty": "3",
+   "unit": "Box"
+  },
+  {
+   "line": "2",
+   "make": "Gilson",
+   "catalog": "F171703",
+   "description": "",
+   "qty": "12",
+   "unit": "Pack"
+  }
+ ]
+}

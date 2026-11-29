@@ -1,0 +1,22 @@
+{
+ "id": "H11",
+ "kind": "Word 'Item n:' lines with quantity on the following 'Required:' line",
+ "items": [
+  {
+   "line": "1",
+   "make": "Whatman",
+   "catalog": "1442-110",
+   "description": "filter paper Grade 42, 110 mm",
+   "qty": "10",
+   "unit": "Pack"
+  },
+  {
+   "line": "2",
+   "make": "Millipore",
+   "catalog": "SLHV033RS",
+   "description": "syringe filter 0.45 µm PVDF",
+   "qty": "4",
+   "unit": "Box"
+  }
+ ]
+}

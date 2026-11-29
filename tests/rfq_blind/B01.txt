@@ -1,0 +1,3 @@
+Line;Material No.;Short text;Manufacturer;Order qty;OUn;Net price;Currency
+1;5430000060;Centrifuge tubes 5 mL;Eppendorf;4;PAC;;AED
+2;3120000909;Research plus 0.5-10 uL;Eppendorf;2;EA;;AED

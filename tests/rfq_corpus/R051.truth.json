@@ -1,0 +1,31 @@
+{
+ "id": "R051",
+ "kind": "delimited text ';'",
+ "note": "",
+ "items": [
+  {
+   "line": "1",
+   "make": "Heidolph",
+   "catalog": "036110010",
+   "description": "Magnetic stirrer Hei-Mix S",
+   "qty": "1000",
+   "unit": "EA"
+  },
+  {
+   "line": "2",
+   "make": "Labnet",
+   "catalog": "P3960-SK4",
+   "description": "BioPette A starter kit, 4 pipettes",
+   "qty": "25",
+   "unit": "Set"
+  },
+  {
+   "line": "3",
+   "make": "Starlab",
+   "catalog": "S1111-6801",
+   "description": "TipOne filter tips 200 µL, sterile, racked",
+   "qty": "2",
+   "unit": "Pack"
+  }
+ ]
+}

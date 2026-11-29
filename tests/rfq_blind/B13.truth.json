@@ -1,0 +1,294 @@
+{
+ "id": "B13",
+ "kind": "two-page PDF, 36 numbered lines",
+ "items": [
+  {
+   "line": "1",
+   "make": "Starlab",
+   "catalog": "S1111-3001",
+   "description": "TipOne 10 µL tips",
+   "qty": "2",
+   "unit": "Rack"
+  },
+  {
+   "line": "2",
+   "make": "Starlab",
+   "catalog": "S1111-3002",
+   "description": "TipOne 20 µL tips",
+   "qty": "4",
+   "unit": "Rack"
+  },
+  {
+   "line": "3",
+   "make": "Starlab",
+   "catalog": "S1111-3003",
+   "description": "TipOne 200 µL tips",
+   "qty": "6",
+   "unit": "Rack"
+  },
+  {
+   "line": "4",
+   "make": "Starlab",
+   "catalog": "S1111-3004",
+   "description": "TipOne 1000 µL tips",
+   "qty": "8",
+   "unit": "Rack"
+  },
+  {
+   "line": "5",
+   "make": "Starlab",
+   "catalog": "S1111-3005",
+   "description": "TipOne 10 µL tips",
+   "qty": "10",
+   "unit": "Rack"
+  },
+  {
+   "line": "6",
+   "make": "Starlab",
+   "catalog": "S1111-3006",
+   "description": "TipOne 20 µL tips",
+   "qty": "12",
+   "unit": "Rack"
+  },
+  {
+   "line": "7",
+   "make": "Starlab",
+   "catalog": "S1111-3007",
+   "description": "TipOne 200 µL tips",
+   "qty": "14",
+   "unit": "Rack"
+  },
+  {
+   "line": "8",
+   "make": "Starlab",
+   "catalog": "S1111-3008",
+   "description": "TipOne 1000 µL tips",
+   "qty": "16",
+   "unit": "Rack"
+  },
+  {
+   "line": "9",
+   "make": "Starlab",
+   "catalog": "S1111-3009",
+   "description": "TipOne 10 µL tips",
+   "qty": "18",
+   "unit": "Rack"
+  },
+  {
+   "line": "10",
+   "make": "Starlab",
+   "catalog": "S1111-3010",
+   "description": "TipOne 20 µL tips",
+   "qty": "20",
+   "unit": "Rack"
+  },
+  {
+   "line": "11",
+   "make": "Starlab",
+   "catalog": "S1111-3011",
+   "description": "TipOne 200 µL tips",
+   "qty": "22",
+   "unit": "Rack"
+  },
+  {
+   "line": "12",
+   "make": "Starlab",
+   "catalog": "S1111-3012",
+   "description": "TipOne 1000 µL tips",
+   "qty": "24",
+   "unit": "Rack"
+  },
+  {
+   "line": "13",
+   "make": "Starlab",
+   "catalog": "S1111-3013",
+   "description": "TipOne 10 µL tips",
+   "qty": "26",
+   "unit": "Rack"
+  },
+  {
+   "line": "14",
+   "make": "Starlab",
+   "catalog": "S1111-3014",
+   "description": "TipOne 20 µL tips",
+   "qty": "28",
+   "unit": "Rack"
+  },
+  {
+   "line": "15",
+   "make": "Starlab",
+   "catalog": "S1111-3015",
+   "description": "TipOne 200 µL tips",
+   "qty": "30",
+   "unit": "Rack"
+  },
+  {
+   "line": "16",
+   "make": "Starlab",
+   "catalog": "S1111-3016",
+   "description": "TipOne 1000 µL tips",
+   "qty": "32",
+   "unit": "Rack"
+  },
+  {
+   "line": "17",
+   "make": "Starlab",
+   "catalog": "S1111-3017",
+   "description": "TipOne 10 µL tips",
+   "qty": "34",
+   "unit": "Rack"
+  },
+  {
+   "line": "18",
+   "make": "Starlab",
+   "catalog": "S1111-3018",
+   "description": "TipOne 20 µL tips",
+   "qty": "36",
+   "unit": "Rack"
+  },
+  {
+   "line": "19",
+   "make": "Starlab",
+   "catalog": "S1111-3019",
+   "description": "TipOne 200 µL tips",
+   "qty": "38",
+   "unit": "Rack"
+  },
+  {
+   "line": "20",
+   "make": "Starlab",
+   "catalog": "S1111-3020",
+   "description": "TipOne 1000 µL tips",
+   "qty": "40",
+   "unit": "Rack"
+  },
+  {
+   "line": "21",
+   "make": "Starlab",
+   "catalog": "S1111-3021",
+   "description": "TipOne 10 µL tips",
+   "qty": "42",
+   "unit": "Rack"
+  },
+  {
+   "line": "22",
+   "make": "Starlab",
+   "catalog": "S1111-3022",
+   "description": "TipOne 20 µL tips",
+   "qty": "44",
+   "unit": "Rack"
+  },
+  {
+   "line": "23",
+   "make": "Starlab",
+   "catalog": "S1111-3023",
+   "description": "TipOne 200 µL tips",
+   "qty": "46",
+   "unit": "Rack"
+  },
+  {
+   "line": "24",
+   "make": "Starlab",
+   "catalog": "S1111-3024",
+   "description": "TipOne 1000 µL tips",
+   "qty": "48",
+   "unit": "Rack"
+  },
+  {
+   "line": "25",
+   "make": "Starlab",
+   "catalog": "S1111-3025",
+   "description": "TipOne 10 µL tips",
+   "qty": "50",
+   "unit": "Rack"
+  },
+  {
+   "line": "26",
+   "make": "Starlab",
+   "catalog": "S1111-3026",
+   "description": "TipOne 20 µL tips",
+   "qty": "52",
+   "unit": "Rack"
+  },
+  {
+   "line": "27",
+   "make": "Starlab",
+   "catalog": "S1111-3027",
+   "description": "TipOne 200 µL tips",
+   "qty": "54",
+   "unit": "Rack"
+  },
+  {
+   "line": "28",
+   "make": "Starlab",
+   "catalog": "S1111-3028",
+   "description": "TipOne 1000 µL tips",
+   "qty": "56",
+   "unit": "Rack"
+  },
+  {
+   "line": "29",
+   "make": "Starlab",
+   "catalog": "S1111-3029",
+   "description": "TipOne 10 µL tips",
+   "qty": "58",
+   "unit": "Rack"
+  },
+  {
+   "line": "30",
+   "make": "Starlab",
+   "catalog": "S1111-3030",
+   "description": "TipOne 20 µL tips",
+   "qty": "60",
+   "unit": "Rack"
+  },
+  {
+   "line": "31",
+   "make": "Starlab",
+   "catalog": "S1111-3031",
+   "description": "TipOne 200 µL tips",
+   "qty": "62",
+   "unit": "Rack"
+  },
+  {
+   "line": "32",
+   "make": "Starlab",
+   "catalog": "S1111-3032",
+   "description": "TipOne 1000 µL tips",
+   "qty": "64",
+   "unit": "Rack"
+  },
+  {
+   "line": "33",
+   "make": "Starlab",
+   "catalog": "S1111-3033",
+   "description": "TipOne 10 µL tips",
+   "qty": "66",
+   "unit": "Rack"
+  },
+  {
+   "line": "34",
+   "make": "Starlab",
+   "catalog": "S1111-3034",
+   "description": "TipOne 20 µL tips",
+   "qty": "68",
+   "unit": "Rack"
+  },
+  {
+   "line": "35",
+   "make": "Starlab",
+   "catalog": "S1111-3035",
+   "description": "TipOne 200 µL tips",
+   "qty": "70",
+   "unit": "Rack"
+  },
+  {
+   "line": "36",
+   "make": "Starlab",
+   "catalog": "S1111-3036",
+   "description": "TipOne 1000 µL tips",
+   "qty": "72",
+   "unit": "Rack"
+  }
+ ]
+}

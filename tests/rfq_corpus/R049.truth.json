@@ -1,0 +1,71 @@
+{
+ "id": "R049",
+ "kind": "Excel, 2 title rows, no headings",
+ "note": "",
+ "items": [
+  {
+   "line": "1",
+   "make": "Biologix",
+   "catalog": "07-1500",
+   "description": "Microcentrifuge tubes 1.5 mL, natural",
+   "qty": "2",
+   "unit": "Pack"
+  },
+  {
+   "line": "2",
+   "make": "Eppendorf",
+   "catalog": "0030 120.094",
+   "description": "Safe-Lock tubes 1.5 mL, colourless, 1000 pcs",
+   "qty": "10",
+   "unit": "Nos"
+  },
+  {
+   "line": "3",
+   "make": "Pall",
+   "catalog": "4612",
+   "description": "Acrodisc syringe filter 0.2 µm, 25 mm",
+   "qty": "3",
+   "unit": "Nos"
+  },
+  {
+   "line": "4",
+   "make": "Isolab",
+   "catalog": "025.01.250",
+   "description": "Graduated cylinder PP 250 mL",
+   "qty": "2",
+   "unit": "Nos"
+  },
+  {
+   "line": "5",
+   "make": "Hermle",
+   "catalog": "Z446",
+   "description": "Universal centrifuge Z 446, without rotor",
+   "qty": "5",
+   "unit": "Pcs"
+  },
+  {
+   "line": "6",
+   "make": "",
+   "catalog": "",
+   "description": "Ethanol absolute AR grade, 2.5 L",
+   "qty": "2",
+   "unit": "Pack"
+  },
+  {
+   "line": "7",
+   "make": "Ohaus",
+   "catalog": "PX224",
+   "description": "Pioneer analytical balance 220 g",
+   "qty": "3",
+   "unit": "Pcs"
+  },
+  {
+   "line": "8",
+   "make": "",
+   "catalog": "",
+   "description": "Nitrile examination gloves, powder free, size L",
+   "qty": "2.5",
+   "unit": "Kit"
+  }
+ ]
+}

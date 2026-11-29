@@ -71,7 +71,19 @@ def smoke(out):
         if j["meta"]["number"] or len(datacenter.PROFILES) < 10:
             raise RuntimeError("fresh job / profiles")
         return f"{len(datacenter.PROFILES)} import profiles, spec-first recommender, fresh-job builder"
-    for n, f in (("resources", resources), ("database", database), ("datahub", datahub), ("document", document), ("converters", converters_)):
+    def rfq_engine():
+        import rfq_import
+        want = [("1", "Gilson", "F171703", "10", "Nos"), ("2", "Thermo Scientific", "368632", "10", "Nos")]
+        got = []
+        for ext in ("docx", "pdf"):
+            _, rows, _ = rfq_import.read_file(root / "assets" / "samples" / f"Sample RFQ - Gilson and Thermo.{ext}")
+            g = [(r["id"], r["rfq_make"], r["rfq_catalog"], r["rfq_qty"], r["rfq_uom"]) for r in rows]
+            if g != want:
+                raise RuntimeError(f"{ext}: extracted {g}")
+            got.append(ext)
+        return "owner enquiry extracted from " + " and ".join(got) + " (2/2 lines, all fields)"
+    for n, f in (("resources", resources), ("database", database), ("datahub", datahub), ("document", document), ("converters", converters_),
+                 ("rfq_engine", rfq_engine)):
         step(n, f)
     text = f"QuoteMaster {paths.version()} smoke test: {'OK' if ok else 'FAILED'}\n" + "\n".join(lines) + "\n"
     if out:

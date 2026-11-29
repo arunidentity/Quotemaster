@@ -1,0 +1,22 @@
+{
+ "id": "H14",
+ "kind": "PDF dotted leaders",
+ "items": [
+  {
+   "line": "01",
+   "make": "Biologix",
+   "catalog": "07-4010",
+   "description": "serological pipette 10ml",
+   "qty": "5",
+   "unit": "Case"
+  },
+  {
+   "line": "02",
+   "make": "Biologix",
+   "catalog": "07-4025",
+   "description": "serological pipette 25ml",
+   "qty": "3",
+   "unit": "Case"
+  }
+ ]
+}

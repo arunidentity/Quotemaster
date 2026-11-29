@@ -1,0 +1,38 @@
+{
+ "id": "H06",
+ "kind": "description only, quantities at end",
+ "items": [
+  {
+   "line": "1",
+   "make": "",
+   "catalog": "",
+   "description": "Glass beaker 250ml",
+   "qty": "24",
+   "unit": "Nos"
+  },
+  {
+   "line": "2",
+   "make": "",
+   "catalog": "",
+   "description": "Conical flask 500ml",
+   "qty": "12",
+   "unit": "Nos"
+  },
+  {
+   "line": "3",
+   "make": "",
+   "catalog": "",
+   "description": "Test tube rack, 40 holes, PP",
+   "qty": "6",
+   "unit": "Nos"
+  },
+  {
+   "line": "4",
+   "make": "",
+   "catalog": "",
+   "description": "Wash bottle 500ml",
+   "qty": "10",
+   "unit": "Nos"
+  }
+ ]
+}

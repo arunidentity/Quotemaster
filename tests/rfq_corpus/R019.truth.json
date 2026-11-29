@@ -1,0 +1,23 @@
+{
+ "id": "R019",
+ "kind": "Word numbered text, style 0, sep ' — ', catalogue numbers only",
+ "note": "",
+ "items": [
+  {
+   "line": "1",
+   "make": "Isolab",
+   "catalog": "025.01.250",
+   "description": "",
+   "qty": "10",
+   "unit": "Pack"
+  },
+  {
+   "line": "2",
+   "make": "Thermo Scientific",
+   "catalog": "4628",
+   "description": "",
+   "qty": "12",
+   "unit": "EA"
+  }
+ ]
+}

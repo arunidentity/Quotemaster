@@ -1,0 +1,30 @@
+{
+ "id": "H01",
+ "kind": "terse WhatsApp-style list",
+ "items": [
+  {
+   "line": "1",
+   "make": "Gilson",
+   "catalog": "F123602",
+   "description": "",
+   "qty": "2",
+   "unit": ""
+  },
+  {
+   "line": "2",
+   "make": "Eppendorf",
+   "catalog": "0030 121.023",
+   "description": "",
+   "qty": "5",
+   "unit": "Pack"
+  },
+  {
+   "line": "3",
+   "make": "Corning",
+   "catalog": "431720",
+   "description": "",
+   "qty": "10",
+   "unit": ""
+  }
+ ]
+}

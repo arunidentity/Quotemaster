@@ -1,0 +1,22 @@
+{
+ "id": "H05",
+ "kind": "labelled blocks without numbering",
+ "items": [
+  {
+   "line": "1",
+   "make": "Greiner Bio-One",
+   "catalog": "188271",
+   "description": "Centrifuge tubes 15 ml, conical, sterile",
+   "qty": "500",
+   "unit": "Pcs"
+  },
+  {
+   "line": "2",
+   "make": "Corning",
+   "catalog": "430659",
+   "description": "Cryovials 2 ml external thread",
+   "qty": "200",
+   "unit": "Pcs"
+  }
+ ]
+}

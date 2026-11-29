@@ -1,0 +1,368 @@
+[
+ {
+  "id": "R001",
+  "file": "R001.docx",
+  "kind": "owner enquiry (Word)",
+  "note": "MANDATORY regression"
+ },
+ {
+  "id": "R002",
+  "file": "R002.pdf",
+  "kind": "owner enquiry (PDF)",
+  "note": "MANDATORY regression"
+ },
+ {
+  "id": "R003",
+  "file": "R003.docx",
+  "kind": "owner enquiry, Word automatic numbering",
+  "note": "regression variant"
+ },
+ {
+  "id": "R004",
+  "file": "R004.txt",
+  "kind": "owner enquiry, un-numbered email text",
+  "note": "regression variant"
+ },
+ {
+  "id": "R005",
+  "file": "R005.docx",
+  "kind": "Word table, header set 0, order 0",
+  "note": ""
+ },
+ {
+  "id": "R006",
+  "file": "R006.docx",
+  "kind": "Word table, header set 1, order 1",
+  "note": ""
+ },
+ {
+  "id": "R007",
+  "file": "R007.docx",
+  "kind": "Word table, header set 2, order 2, continuation rows",
+  "note": ""
+ },
+ {
+  "id": "R008",
+  "file": "R008.docx",
+  "kind": "Word table, header set 3, order 3",
+  "note": ""
+ },
+ {
+  "id": "R009",
+  "file": "R009.docx",
+  "kind": "Word table, header set 4, order 0",
+  "note": ""
+ },
+ {
+  "id": "R010",
+  "file": "R010.docx",
+  "kind": "Word table, header set 5, order 1, continuation rows",
+  "note": ""
+ },
+ {
+  "id": "R011",
+  "file": "R011.docx",
+  "kind": "Word table, header set 0, order 2",
+  "note": ""
+ },
+ {
+  "id": "R012",
+  "file": "R012.docx",
+  "kind": "Word table, header set 1, order 3",
+  "note": ""
+ },
+ {
+  "id": "R013",
+  "file": "R013.docx",
+  "kind": "Word table, header set 2, order 0, continuation rows",
+  "note": ""
+ },
+ {
+  "id": "R014",
+  "file": "R014.docx",
+  "kind": "Word table, header set 3, order 1",
+  "note": ""
+ },
+ {
+  "id": "R015",
+  "file": "R015.docx",
+  "kind": "Word table WITHOUT headings, order 0",
+  "note": ""
+ },
+ {
+  "id": "R016",
+  "file": "R016.docx",
+  "kind": "Word table WITHOUT headings, order 1",
+  "note": ""
+ },
+ {
+  "id": "R017",
+  "file": "R017.docx",
+  "kind": "Word table WITHOUT headings, order 2",
+  "note": ""
+ },
+ {
+  "id": "R018",
+  "file": "R018.docx",
+  "kind": "Word table WITHOUT headings, order 3",
+  "note": ""
+ },
+ {
+  "id": "R019",
+  "file": "R019.docx",
+  "kind": "Word numbered text, style 0, sep ' \u2014 ', catalogue numbers only",
+  "note": ""
+ },
+ {
+  "id": "R020",
+  "file": "R020.docx",
+  "kind": "Word numbered text, style 1, sep ' - '",
+  "note": ""
+ },
+ {
+  "id": "R021",
+  "file": "R021.docx",
+  "kind": "Word numbered text, style 2, sep ' | '",
+  "note": ""
+ },
+ {
+  "id": "R022",
+  "file": "R022.docx",
+  "kind": "Word numbered text, style 3, sep ', '",
+  "note": ""
+ },
+ {
+  "id": "R023",
+  "file": "R023.docx",
+  "kind": "Word numbered text, style 0, sep '  ', catalogue numbers only",
+  "note": ""
+ },
+ {
+  "id": "R024",
+  "file": "R024.docx",
+  "kind": "Word numbered text, style 1, sep ' \u2013 '",
+  "note": ""
+ },
+ {
+  "id": "R025",
+  "file": "R025.docx",
+  "kind": "Word numbered text, style 2, sep ' \u2014 '",
+  "note": ""
+ },
+ {
+  "id": "R026",
+  "file": "R026.docx",
+  "kind": "Word numbered text, style 3, sep ' - '",
+  "note": ""
+ },
+ {
+  "id": "R027",
+  "file": "R027.docx",
+  "kind": "Word multi-line items with labelled fields",
+  "note": ""
+ },
+ {
+  "id": "R028",
+  "file": "R028.docx",
+  "kind": "Word multi-line items with labelled fields",
+  "note": ""
+ },
+ {
+  "id": "R029",
+  "file": "R029.docx",
+  "kind": "Word multi-line items with labelled fields",
+  "note": ""
+ },
+ {
+  "id": "R030",
+  "file": "R030.pdf",
+  "kind": "PDF table, header set 0, order 0",
+  "note": ""
+ },
+ {
+  "id": "R031",
+  "file": "R031.pdf",
+  "kind": "PDF table, header set 1, order 1",
+  "note": ""
+ },
+ {
+  "id": "R032",
+  "file": "R032.pdf",
+  "kind": "PDF table, header set 2, order 2",
+  "note": ""
+ },
+ {
+  "id": "R033",
+  "file": "R033.pdf",
+  "kind": "PDF table, header set 3, order 3",
+  "note": ""
+ },
+ {
+  "id": "R034",
+  "file": "R034.pdf",
+  "kind": "PDF table, header set 4, order 0",
+  "note": ""
+ },
+ {
+  "id": "R035",
+  "file": "R035.pdf",
+  "kind": "PDF table, header set 5, order 1",
+  "note": ""
+ },
+ {
+  "id": "R036",
+  "file": "R036.pdf",
+  "kind": "PDF table, header set 0, order 2",
+  "note": ""
+ },
+ {
+  "id": "R037",
+  "file": "R037.pdf",
+  "kind": "PDF table, header set 1, order 3, no headings",
+  "note": ""
+ },
+ {
+  "id": "R038",
+  "file": "R038.pdf",
+  "kind": "PDF numbered text, style 1, sep ' | '",
+  "note": ""
+ },
+ {
+  "id": "R039",
+  "file": "R039.pdf",
+  "kind": "PDF numbered text, style 2, sep ', '",
+  "note": ""
+ },
+ {
+  "id": "R040",
+  "file": "R040.pdf",
+  "kind": "PDF numbered text, style 3, sep '  '",
+  "note": ""
+ },
+ {
+  "id": "R041",
+  "file": "R041.pdf",
+  "kind": "PDF numbered text, style 0, sep ' \u2013 '",
+  "note": ""
+ },
+ {
+  "id": "R042",
+  "file": "R042.pdf",
+  "kind": "PDF numbered text, style 1, sep ' \u2014 '",
+  "note": ""
+ },
+ {
+  "id": "R043",
+  "file": "R043.pdf",
+  "kind": "PDF numbered text, style 2, sep ' - '",
+  "note": ""
+ },
+ {
+  "id": "R044",
+  "file": "R044.xlsx",
+  "kind": "Excel, 0 title rows",
+  "note": ""
+ },
+ {
+  "id": "R045",
+  "file": "R045.xlsx",
+  "kind": "Excel, 1 title rows",
+  "note": ""
+ },
+ {
+  "id": "R046",
+  "file": "R046.xlsx",
+  "kind": "Excel, 2 title rows",
+  "note": ""
+ },
+ {
+  "id": "R047",
+  "file": "R047.xlsx",
+  "kind": "Excel, 0 title rows",
+  "note": ""
+ },
+ {
+  "id": "R048",
+  "file": "R048.xlsx",
+  "kind": "Excel, 1 title rows",
+  "note": ""
+ },
+ {
+  "id": "R049",
+  "file": "R049.xlsx",
+  "kind": "Excel, 2 title rows, no headings",
+  "note": ""
+ },
+ {
+  "id": "R050",
+  "file": "R050.csv",
+  "kind": "delimited text ','",
+  "note": ""
+ },
+ {
+  "id": "R051",
+  "file": "R051.csv",
+  "kind": "delimited text ';'",
+  "note": ""
+ },
+ {
+  "id": "R052",
+  "file": "R052.tsv",
+  "kind": "delimited text '\\t'",
+  "note": ""
+ },
+ {
+  "id": "R053",
+  "file": "R053.csv",
+  "kind": "delimited text ','",
+  "note": ""
+ },
+ {
+  "id": "R054",
+  "file": "R054.txt",
+  "kind": "pasted e-mail, variant 0",
+  "note": ""
+ },
+ {
+  "id": "R055",
+  "file": "R055.txt",
+  "kind": "pasted e-mail, variant 1",
+  "note": ""
+ },
+ {
+  "id": "R056",
+  "file": "R056.txt",
+  "kind": "pasted e-mail, variant 2",
+  "note": ""
+ },
+ {
+  "id": "R057",
+  "file": "R057.txt",
+  "kind": "pasted e-mail, variant 0",
+  "note": ""
+ },
+ {
+  "id": "R058",
+  "file": "R058.txt",
+  "kind": "pasted e-mail, variant 1",
+  "note": ""
+ },
+ {
+  "id": "R059",
+  "file": "R059.txt",
+  "kind": "pasted e-mail, variant 2",
+  "note": ""
+ },
+ {
+  "id": "R060",
+  "file": "R060.eml",
+  "kind": "e-mail with Word attachment",
+  "note": ""
+ },
+ {
+  "id": "R061",
+  "file": "R061.eml",
+  "kind": "e-mail with Word attachment",
+  "note": ""
+ }
+]

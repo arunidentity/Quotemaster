@@ -1,0 +1,79 @@
+{
+ "id": "R044",
+ "kind": "Excel, 0 title rows",
+ "note": "",
+ "items": [
+  {
+   "line": "1",
+   "make": "Bio-Rad",
+   "catalog": "1610747",
+   "description": "4x Laemmli sample buffer, 10 mL",
+   "qty": "1000",
+   "unit": "EA"
+  },
+  {
+   "line": "2",
+   "make": "Macherey-Nagel",
+   "catalog": "740609.50",
+   "description": "NucleoSpin Plasmid kit, 50 preps",
+   "qty": "50",
+   "unit": "EA"
+  },
+  {
+   "line": "3",
+   "make": "Thermo Scientific",
+   "catalog": "4628",
+   "description": "Finnpipette F1 multichannel 8-ch, 30-300 µL",
+   "qty": "25",
+   "unit": "Set"
+  },
+  {
+   "line": "4",
+   "make": "",
+   "catalog": "",
+   "description": "Nitrile examination gloves, powder free, size L",
+   "qty": "2.5",
+   "unit": "Bottle"
+  },
+  {
+   "line": "5",
+   "make": "Labnet",
+   "catalog": "P3960-SK4",
+   "description": "BioPette A starter kit, 4 pipettes",
+   "qty": "12",
+   "unit": "Set"
+  },
+  {
+   "line": "6",
+   "make": "Qiagen",
+   "catalog": "69504",
+   "description": "DNeasy Blood & Tissue Kit (50)",
+   "qty": "50",
+   "unit": "Pack"
+  },
+  {
+   "line": "7",
+   "make": "",
+   "catalog": "",
+   "description": "Glass test tubes 16 x 150 mm, rimless",
+   "qty": "100",
+   "unit": "Bottle"
+  },
+  {
+   "line": "8",
+   "make": "Merck",
+   "catalog": "1.09535.0001",
+   "description": "Methanol for analysis EMSURE, 1 L",
+   "qty": "2.5",
+   "unit": "Nos"
+  },
+  {
+   "line": "9",
+   "make": "Sigma-Aldrich",
+   "catalog": "A9418-100G",
+   "description": "Albumin from bovine serum, lyophilized powder",
+   "qty": "2.5",
+   "unit": "Bottle"
+  }
+ ]
+}

@@ -1,0 +1,39 @@
+{
+ "id": "R007",
+ "kind": "Word table, header set 2, order 2, continuation rows",
+ "note": "",
+ "items": [
+  {
+   "line": "1",
+   "make": "Gilson",
+   "catalog": "F144059M",
+   "description": "PIPETMAN Classic P200, 20-200 µL",
+   "qty": "3",
+   "unit": "Pack"
+  },
+  {
+   "line": "2",
+   "make": "Ansell",
+   "catalog": "92-670",
+   "description": "TouchNTuff nitrile gloves, size M, 100 pcs",
+   "qty": "2.5",
+   "unit": "Set"
+  },
+  {
+   "line": "3",
+   "make": "Memmert",
+   "catalog": "UN55",
+   "description": "Universal oven, natural convection, 53 L",
+   "qty": "100",
+   "unit": "Set"
+  },
+  {
+   "line": "4",
+   "make": "",
+   "catalog": "",
+   "description": "Glass test tubes 16 x 150 mm, rimless",
+   "qty": "100",
+   "unit": "Box"
+  }
+ ]
+}

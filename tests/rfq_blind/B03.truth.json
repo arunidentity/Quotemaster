@@ -1,0 +1,30 @@
+{
+ "id": "B03",
+ "kind": "catalogue numbers with dots and slashes",
+ "items": [
+  {
+   "line": "1",
+   "make": "Merck",
+   "catalog": "1.07209.0500",
+   "description": "Potassium dihydrogen phosphate",
+   "qty": "2",
+   "unit": "Bottle"
+  },
+  {
+   "line": "2",
+   "make": "Sigma-Aldrich",
+   "catalog": "34860-1L-R",
+   "description": "Methanol HPLC grade",
+   "qty": "6",
+   "unit": "Bottle"
+  },
+  {
+   "line": "3",
+   "make": "Honeywell",
+   "catalog": "32201/2.5L",
+   "description": "Acetonitrile",
+   "qty": "4",
+   "unit": "Bottle"
+  }
+ ]
+}

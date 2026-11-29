@@ -1,0 +1,47 @@
+{
+ "id": "R031",
+ "kind": "PDF table, header set 1, order 1",
+ "note": "",
+ "items": [
+  {
+   "line": "1",
+   "make": "Qiagen",
+   "catalog": "69504",
+   "description": "DNeasy Blood & Tissue Kit (50)",
+   "qty": "2.5",
+   "unit": "Kit"
+  },
+  {
+   "line": "2",
+   "make": "Corning",
+   "catalog": "CLS3599",
+   "description": "Costar 96-well cell culture plate, flat bottom, TC-treated",
+   "qty": "1000",
+   "unit": "Nos"
+  },
+  {
+   "line": "3",
+   "make": "Ansell",
+   "catalog": "92-670",
+   "description": "TouchNTuff nitrile gloves, size M, 100 pcs",
+   "qty": "50",
+   "unit": "Box"
+  },
+  {
+   "line": "4",
+   "make": "Thermo Scientific",
+   "catalog": "4628",
+   "description": "Finnpipette F1 multichannel 8-ch, 30-300 µL",
+   "qty": "10",
+   "unit": "Bottle"
+  },
+  {
+   "line": "5",
+   "make": "Gilson",
+   "catalog": "F144059M",
+   "description": "PIPETMAN Classic P200, 20-200 µL",
+   "qty": "1000",
+   "unit": "Nos"
+  }
+ ]
+}

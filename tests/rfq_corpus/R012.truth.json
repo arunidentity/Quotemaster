@@ -1,0 +1,71 @@
+{
+ "id": "R012",
+ "kind": "Word table, header set 1, order 3",
+ "note": "",
+ "items": [
+  {
+   "line": "1",
+   "make": "Borosil",
+   "catalog": "1000D29",
+   "description": "Volumetric flask class A, 100 mL",
+   "qty": "25",
+   "unit": "Set"
+  },
+  {
+   "line": "2",
+   "make": "Starlab",
+   "catalog": "S1111-6801",
+   "description": "TipOne filter tips 200 µL, sterile, racked",
+   "qty": "1000",
+   "unit": "Bottle"
+  },
+  {
+   "line": "3",
+   "make": "Bio-Rad",
+   "catalog": "1610747",
+   "description": "4x Laemmli sample buffer, 10 mL",
+   "qty": "3",
+   "unit": "Bottle"
+  },
+  {
+   "line": "4",
+   "make": "Qiagen",
+   "catalog": "69504",
+   "description": "DNeasy Blood & Tissue Kit (50)",
+   "qty": "2",
+   "unit": "Pack"
+  },
+  {
+   "line": "5",
+   "make": "Corning",
+   "catalog": "430829",
+   "description": "Falcon conical centrifuge tubes 50 mL, sterile",
+   "qty": "50",
+   "unit": "Box"
+  },
+  {
+   "line": "6",
+   "make": "Isolab",
+   "catalog": "025.01.250",
+   "description": "Graduated cylinder PP 250 mL",
+   "qty": "20",
+   "unit": "Bottle"
+  },
+  {
+   "line": "7",
+   "make": "Sartorius",
+   "catalog": "BSA224S-CW",
+   "description": "Analytical balance 220 g x 0.1 mg",
+   "qty": "10",
+   "unit": "Nos"
+  },
+  {
+   "line": "8",
+   "make": "Eppendorf",
+   "catalog": "3123000063",
+   "description": "Research plus micropipette, single channel, 100-1000 µL",
+   "qty": "10",
+   "unit": "Pcs"
+  }
+ ]
+}

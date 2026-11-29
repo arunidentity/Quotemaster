@@ -1,0 +1,22 @@
+{
+ "id": "B12",
+ "kind": "HTML e-mail with a table",
+ "items": [
+  {
+   "line": "1",
+   "make": "Scilogex",
+   "catalog": "MX-S",
+   "description": "Vortex mixer",
+   "qty": "2",
+   "unit": ""
+  },
+  {
+   "line": "2",
+   "make": "Scilogex",
+   "catalog": "D1008",
+   "description": "Mini centrifuge",
+   "qty": "2",
+   "unit": ""
+  }
+ ]
+}

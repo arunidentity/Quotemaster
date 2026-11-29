@@ -1,0 +1,55 @@
+{
+ "id": "R025",
+ "kind": "Word numbered text, style 2, sep ' — '",
+ "note": "",
+ "items": [
+  {
+   "line": "1",
+   "make": "Isolab",
+   "catalog": "025.01.250",
+   "description": "Graduated cylinder PP 250 mL",
+   "qty": "10",
+   "unit": "Kit"
+  },
+  {
+   "line": "2",
+   "make": "Memmert",
+   "catalog": "UN55",
+   "description": "Universal oven, natural convection, 53 L",
+   "qty": "3",
+   "unit": "Bottle"
+  },
+  {
+   "line": "3",
+   "make": "Bio-Rad",
+   "catalog": "1610747",
+   "description": "4x Laemmli sample buffer, 10 mL",
+   "qty": "12",
+   "unit": "Kit"
+  },
+  {
+   "line": "4",
+   "make": "Hermle",
+   "catalog": "Z446",
+   "description": "Universal centrifuge Z 446, without rotor",
+   "qty": "1",
+   "unit": "Bottle"
+  },
+  {
+   "line": "5",
+   "make": "Gilson",
+   "catalog": "F144059M",
+   "description": "PIPETMAN Classic P200, 20-200 µL",
+   "qty": "100",
+   "unit": "EA"
+  },
+  {
+   "line": "6",
+   "make": "",
+   "catalog": "",
+   "description": "Glass test tubes 16 x 150 mm, rimless",
+   "qty": "25",
+   "unit": "Pack"
+  }
+ ]
+}

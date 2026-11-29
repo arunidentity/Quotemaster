@@ -1,0 +1,23 @@
+{
+ "id": "R029",
+ "kind": "Word multi-line items with labelled fields",
+ "note": "",
+ "items": [
+  {
+   "line": "1",
+   "make": "Cytiva",
+   "catalog": "28-9036-43",
+   "description": "Amicon spin column holder",
+   "qty": "50",
+   "unit": "Pack"
+  },
+  {
+   "line": "2",
+   "make": "Eppendorf",
+   "catalog": "0030 120.094",
+   "description": "Safe-Lock tubes 1.5 mL, colourless, 1000 pcs",
+   "qty": "50",
+   "unit": "Pack"
+  }
+ ]
+}

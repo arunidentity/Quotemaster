@@ -1,0 +1,22 @@
+{
+ "id": "H13",
+ "kind": "PDF, letter line ids, qty before description",
+ "items": [
+  {
+   "line": "A",
+   "make": "Eppendorf",
+   "catalog": "5405000013",
+   "description": "Centrifuge 5425",
+   "qty": "4",
+   "unit": ""
+  },
+  {
+   "line": "B",
+   "make": "Eppendorf",
+   "catalog": "5382000015",
+   "description": "ThermoMixer C",
+   "qty": "1",
+   "unit": ""
+  }
+ ]
+}

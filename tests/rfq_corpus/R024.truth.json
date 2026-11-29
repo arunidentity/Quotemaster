@@ -1,0 +1,31 @@
+{
+ "id": "R024",
+ "kind": "Word numbered text, style 1, sep ' – '",
+ "note": "",
+ "items": [
+  {
+   "line": "1",
+   "make": "Hermle",
+   "catalog": "Z446",
+   "description": "Universal centrifuge Z 446, without rotor",
+   "qty": "1",
+   "unit": "Nos"
+  },
+  {
+   "line": "2",
+   "make": "Isolab",
+   "catalog": "025.01.250",
+   "description": "Graduated cylinder PP 250 mL",
+   "qty": "12",
+   "unit": "Bottle"
+  },
+  {
+   "line": "3",
+   "make": "Axygen",
+   "catalog": "T-1000-B",
+   "description": "Universal pipette tips 1000 µL, blue, bulk",
+   "qty": "25",
+   "unit": "EA"
+  }
+ ]
+}

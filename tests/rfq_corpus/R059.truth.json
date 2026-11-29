@@ -1,0 +1,47 @@
+{
+ "id": "R059",
+ "kind": "pasted e-mail, variant 2",
+ "note": "",
+ "items": [
+  {
+   "line": "1",
+   "make": "Merck",
+   "catalog": "1.09535.0001",
+   "description": "Methanol for analysis EMSURE, 1 L",
+   "qty": "2",
+   "unit": "Kit"
+  },
+  {
+   "line": "2",
+   "make": "Whatman",
+   "catalog": "1001-125",
+   "description": "Qualitative filter paper Grade 1, 125 mm",
+   "qty": "12",
+   "unit": "Bottle"
+  },
+  {
+   "line": "3",
+   "make": "Borosil",
+   "catalog": "1000D29",
+   "description": "Volumetric flask class A, 100 mL",
+   "qty": "12",
+   "unit": "Pcs"
+  },
+  {
+   "line": "4",
+   "make": "Agilent",
+   "catalog": "5190-1599",
+   "description": "Screw cap vials 2 mL, amber, certified",
+   "qty": "5",
+   "unit": "Set"
+  },
+  {
+   "line": "5",
+   "make": "Thermo Scientific",
+   "catalog": "368632",
+   "description": "Nalgene wide-mouth bottle, HDPE, 500 mL",
+   "qty": "3",
+   "unit": "Box"
+  }
+ ]
+}

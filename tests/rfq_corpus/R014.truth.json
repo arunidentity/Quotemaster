@@ -1,0 +1,47 @@
+{
+ "id": "R014",
+ "kind": "Word table, header set 3, order 1",
+ "note": "",
+ "items": [
+  {
+   "line": "1",
+   "make": "Starlab",
+   "catalog": "S1111-6801",
+   "description": "TipOne filter tips 200 µL, sterile, racked",
+   "qty": "50",
+   "unit": "Kit"
+  },
+  {
+   "line": "2",
+   "make": "",
+   "catalog": "",
+   "description": "Sealing film roll 4 in x 125 ft",
+   "qty": "25",
+   "unit": "Box"
+  },
+  {
+   "line": "3",
+   "make": "Borosil",
+   "catalog": "1000D29",
+   "description": "Volumetric flask class A, 100 mL",
+   "qty": "1",
+   "unit": "Set"
+  },
+  {
+   "line": "4",
+   "make": "Corning",
+   "catalog": "CLS3599",
+   "description": "Costar 96-well cell culture plate, flat bottom, TC-treated",
+   "qty": "20",
+   "unit": "Nos"
+  },
+  {
+   "line": "5",
+   "make": "Bio-Rad",
+   "catalog": "1610747",
+   "description": "4x Laemmli sample buffer, 10 mL",
+   "qty": "3",
+   "unit": "Bottle"
+  }
+ ]
+}

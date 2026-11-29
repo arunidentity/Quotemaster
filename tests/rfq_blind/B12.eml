@@ -1,0 +1,23 @@
+From: buyer@example.invalid
+Subject: RFQ
+MIME-Version: 1.0
+Content-Type: multipart/alternative;
+ boundary="===============3863119487642056620=="
+
+--===============3863119487642056620==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+see html
+
+--===============3863119487642056620==
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<p>Dear Sir,</p><p>Please quote:</p><table><tr><th>#</th><th>Description</th>=
+<th>Make</th><th>Part No</th><th>Qty</th></tr><tr><td>1</td><td>Vortex mixer<=
+/td><td>Scilogex</td><td>MX-S</td><td>2</td></tr><tr><td>2</td><td>Mini centr=
+ifuge</td><td>Scilogex</td><td>D1008</td><td>2</td></tr></table><p>Regards</p>
+
+--===============3863119487642056620==--

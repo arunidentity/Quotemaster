@@ -1,0 +1,47 @@
+{
+ "id": "R039",
+ "kind": "PDF numbered text, style 2, sep ', '",
+ "note": "",
+ "items": [
+  {
+   "line": "1",
+   "make": "",
+   "catalog": "",
+   "description": "Spatula stainless steel double ended 150 mm",
+   "qty": "20",
+   "unit": "Kit"
+  },
+  {
+   "line": "2",
+   "make": "",
+   "catalog": "",
+   "description": "Aluminium foil roll, 30 cm x 75 m",
+   "qty": "2",
+   "unit": "Bottle"
+  },
+  {
+   "line": "3",
+   "make": "Heidolph",
+   "catalog": "036110010",
+   "description": "Magnetic stirrer Hei-Mix S",
+   "qty": "50",
+   "unit": "Bottle"
+  },
+  {
+   "line": "4",
+   "make": "Hettich",
+   "catalog": "1701-01",
+   "description": "Universal 320 benchtop centrifuge",
+   "qty": "20",
+   "unit": "Nos"
+  },
+  {
+   "line": "5",
+   "make": "Thermo Scientific",
+   "catalog": "4628",
+   "description": "Finnpipette F1 multichannel 8-ch, 30-300 µL",
+   "qty": "3",
+   "unit": "Pcs"
+  }
+ ]
+}

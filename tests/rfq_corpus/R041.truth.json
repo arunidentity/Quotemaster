@@ -1,0 +1,47 @@
+{
+ "id": "R041",
+ "kind": "PDF numbered text, style 0, sep ' – '",
+ "note": "",
+ "items": [
+  {
+   "line": "1",
+   "make": "Duran",
+   "catalog": "21 801 54",
+   "description": "",
+   "qty": "10",
+   "unit": "Bottle"
+  },
+  {
+   "line": "2",
+   "make": "Isolab",
+   "catalog": "025.01.250",
+   "description": "",
+   "qty": "1000",
+   "unit": "EA"
+  },
+  {
+   "line": "3",
+   "make": "Hettich",
+   "catalog": "1701-01",
+   "description": "",
+   "qty": "100",
+   "unit": "Box"
+  },
+  {
+   "line": "4",
+   "make": "Duran",
+   "catalog": "21 106 44",
+   "description": "",
+   "qty": "20",
+   "unit": "Set"
+  },
+  {
+   "line": "5",
+   "make": "Labnet",
+   "catalog": "P3960-SK4",
+   "description": "",
+   "qty": "2.5",
+   "unit": "EA"
+  }
+ ]
+}

@@ -1,0 +1,22 @@
+{
+ "id": "B08",
+ "kind": "the owner enquiry with extra spaces and tabs",
+ "items": [
+  {
+   "line": "1",
+   "make": "Gilson",
+   "catalog": "F171703",
+   "description": "",
+   "qty": "10",
+   "unit": "Nos"
+  },
+  {
+   "line": "2",
+   "make": "Thermo Scientific",
+   "catalog": "368632",
+   "description": "",
+   "qty": "10",
+   "unit": "Nos"
+  }
+ ]
+}

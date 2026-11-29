@@ -1,0 +1,9 @@
+Item: Centrifuge tubes 15 ml, conical, sterile
+Brand: Greiner Bio-One
+Code: 188271
+Quantity: 500 pcs
+
+Item: Cryovials 2 ml external thread
+Brand: Corning
+Code: 430659
+Quantity: 200 pcs

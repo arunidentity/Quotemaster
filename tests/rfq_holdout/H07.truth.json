@@ -1,0 +1,22 @@
+{
+ "id": "H07",
+ "kind": "pipe table pasted from a portal",
+ "items": [
+  {
+   "line": "10",
+   "make": "Agilent",
+   "catalog": "5067-4626",
+   "description": "High Sensitivity DNA kit",
+   "qty": "1",
+   "unit": "Kit"
+  },
+  {
+   "line": "20",
+   "make": "Waters",
+   "catalog": "186003034",
+   "description": "ACQUITY UPLC BEH C18 column",
+   "qty": "2",
+   "unit": "EA"
+  }
+ ]
+}

@@ -23,7 +23,7 @@ jobs:
       - name: Version check
         shell: pwsh
         run: |
-          $v = (Get-Content VERSION).Trim(); if ($v -ne "2.2.0") { throw "VERSION is $v, expected 2.2.0" }
+          $v = (Get-Content VERSION).Trim(); if ($v -ne "2.3.0") { throw "VERSION is $v, expected 2.3.0" }
           "QM_VERSION=$v" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
       - name: Unit + integration tests (source)
         shell: pwsh
@@ -36,6 +36,12 @@ jobs:
           python tools\make_tally_synthetic.py logs\syn --scale 1.0
           python tools\run_reconciliation.py logs\syn logs\reconciliation_synthetic.md
           if (-not (Select-String -Path logs\reconciliation_synthetic.md -Pattern "122,021,508.77" -Quiet)) { throw "audit total not reproduced" }
+      - name: RFQ extraction accuracy (synthetic corpora, field level)
+        shell: pwsh
+        run: |
+          python tools\measure_extraction.py logs\extraction_accuracy_development.md
+          python -c "import sys; sys.path.insert(0,'tools'); import measure_extraction as m; from pathlib import Path; [Path('logs/extraction_accuracy_%s.md' % d).write_text(m.report(m.run(Path('tests')/('rfq_'+d))), encoding='utf-8') for d in ('holdout','blind')]"
+          Get-Content logs\extraction_accuracy_blind.md -TotalCount 16
       - name: Build one-directory app (PyInstaller)
         shell: pwsh
         run: |

@@ -20,7 +20,7 @@ from .schema import new_job
 STANDARD_TERMS_DEFAULT = {"vat": "5", "payment": "30 DAYS", "validity": "90 DAYS", "delivery": ""}
 
 # Item keys that legitimately originate from the RFQ text itself.
-RFQ_ITEM_KEYS = ("id", "title", "rfq_title", "rfq_uom", "rfq_qty", "uom", "qty", "rfq_spec", "rfq_material")
+RFQ_ITEM_KEYS = ("id", "title", "rfq_title", "rfq_uom", "rfq_qty", "uom", "qty", "rfq_spec", "rfq_material", "rfq_make", "rfq_catalog", "extraction")
 
 
 def standard_terms(settings=None):
@@ -64,6 +64,12 @@ def fresh_job_from_rfq(rows, customer="", attention="", address="", rfq_ref="", 
             it.setdefault(k, "")
         it.update({"row_id": f"r{n}", "offer_role": "main", "status": "pending_price", "price": "",
                    "catalog": "", "make": "", "spec": "", "note": ""})
+        # V2.3: the manufacturer and catalogue number the CUSTOMER requested are offered as written (not a substitution);
+        # identification against stock/history happens afterwards and is shown for review.
+        it["make"] = str(r.get("rfq_make") or "").strip()
+        it["catalog"] = str(r.get("rfq_catalog") or "").strip()
+        if not str(it.get("title") or "").strip():
+            it["title"] = " ".join(x for x in (it["make"], it["catalog"]) if x)
         items.append(it)
     job["items"] = items
     job["rfq_lines_expected"] = [i["id"] for i in items]

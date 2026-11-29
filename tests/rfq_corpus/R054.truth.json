@@ -1,0 +1,23 @@
+{
+ "id": "R054",
+ "kind": "pasted e-mail, variant 0",
+ "note": "",
+ "items": [
+  {
+   "line": "1",
+   "make": "Agilent",
+   "catalog": "5190-1599",
+   "description": "Screw cap vials 2 mL, amber, certified",
+   "qty": "1000",
+   "unit": "Nos"
+  },
+  {
+   "line": "2",
+   "make": "Biologix",
+   "catalog": "07-1500",
+   "description": "Microcentrifuge tubes 1.5 mL, natural",
+   "qty": "25",
+   "unit": "Box"
+  }
+ ]
+}

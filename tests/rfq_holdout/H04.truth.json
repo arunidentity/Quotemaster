@@ -1,0 +1,22 @@
+{
+ "id": "H04",
+ "kind": "tab separated paste from Excel with quantity before description",
+ "items": [
+  {
+   "line": "1",
+   "make": "Duran",
+   "catalog": "24 678 44 54",
+   "description": "Volumetric flask 250 ml class A",
+   "qty": "12",
+   "unit": "EA"
+  },
+  {
+   "line": "2",
+   "make": "Brand",
+   "catalog": "32 715",
+   "description": "Measuring cylinder 100 ml",
+   "qty": "6",
+   "unit": "EA"
+  }
+ ]
+}

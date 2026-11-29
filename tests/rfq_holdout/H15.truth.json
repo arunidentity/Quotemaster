@@ -1,0 +1,22 @@
+{
+ "id": "H15",
+ "kind": "PDF table with 'Equipment' / 'Model' / 'Nos' headings",
+ "items": [
+  {
+   "line": "1",
+   "make": "Esco",
+   "catalog": "AVC-4D1",
+   "description": "Laminar air flow cabinet, vertical, 4 ft",
+   "qty": "1",
+   "unit": "Unit"
+  },
+  {
+   "line": "2",
+   "make": "Esco",
+   "catalog": "AC2-4S1",
+   "description": "Biosafety cabinet class II A2",
+   "qty": "1",
+   "unit": "Unit"
+  }
+ ]
+}

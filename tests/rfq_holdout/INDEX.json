@@ -1,0 +1,102 @@
+[
+ {
+  "id": "H01",
+  "file": "H01.txt",
+  "kind": "terse WhatsApp-style list"
+ },
+ {
+  "id": "H02",
+  "file": "H02.txt",
+  "kind": "sentence-style request"
+ },
+ {
+  "id": "H03",
+  "file": "H03.txt",
+  "kind": "numbered with item code first and brackets"
+ },
+ {
+  "id": "H04",
+  "file": "H04.txt",
+  "kind": "tab separated paste from Excel with quantity before description"
+ },
+ {
+  "id": "H05",
+  "file": "H05.txt",
+  "kind": "labelled blocks without numbering"
+ },
+ {
+  "id": "H06",
+  "file": "H06.txt",
+  "kind": "description only, quantities at end"
+ },
+ {
+  "id": "H07",
+  "file": "H07.txt",
+  "kind": "pipe table pasted from a portal"
+ },
+ {
+  "id": "H08",
+  "file": "H08.txt",
+  "kind": "catalogue numbers only, no manufacturer"
+ },
+ {
+  "id": "H09",
+  "file": "H09.txt",
+  "kind": "quantity written first per line"
+ },
+ {
+  "id": "H10",
+  "file": "H10.docx",
+  "kind": "Word table, qty+unit in one cell, specification column"
+ },
+ {
+  "id": "H11",
+  "file": "H11.docx",
+  "kind": "Word 'Item n:' lines with quantity on the following 'Required:' line"
+ },
+ {
+  "id": "H12",
+  "file": "H12.docx",
+  "kind": "Word table without headings, code inside the description cell"
+ },
+ {
+  "id": "H13",
+  "file": "H13.pdf",
+  "kind": "PDF, letter line ids, qty before description"
+ },
+ {
+  "id": "H14",
+  "file": "H14.pdf",
+  "kind": "PDF dotted leaders"
+ },
+ {
+  "id": "H15",
+  "file": "H15.pdf",
+  "kind": "PDF table with 'Equipment' / 'Model' / 'Nos' headings"
+ },
+ {
+  "id": "H16",
+  "file": "H16.xlsx",
+  "kind": "Excel two-row header"
+ },
+ {
+  "id": "H17",
+  "file": "H17.xlsx",
+  "kind": "Excel, owner enquiry typed into column A"
+ },
+ {
+  "id": "H18",
+  "file": "H18.txt",
+  "kind": "owner enquiry with en-dashes and no full stop"
+ },
+ {
+  "id": "H19",
+  "file": "H19.txt",
+  "kind": "owner enquiry lower case, comma separated"
+ },
+ {
+  "id": "H20",
+  "file": "H20.txt",
+  "kind": "forwarded e-mail with signature containing numbers"
+ }
+]

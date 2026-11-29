@@ -1,0 +1,22 @@
+{
+ "id": "H19",
+ "kind": "owner enquiry lower case, comma separated",
+ "items": [
+  {
+   "line": "1",
+   "make": "Gilson",
+   "catalog": "f171703",
+   "description": "",
+   "qty": "10",
+   "unit": "Nos"
+  },
+  {
+   "line": "2",
+   "make": "Thermo Scientific",
+   "catalog": "368632",
+   "description": "",
+   "qty": "10",
+   "unit": "Nos"
+  }
+ ]
+}

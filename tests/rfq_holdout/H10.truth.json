@@ -1,0 +1,30 @@
+{
+ "id": "H10",
+ "kind": "Word table, qty+unit in one cell, specification column",
+ "items": [
+  {
+   "line": "1",
+   "make": "IKA",
+   "catalog": "",
+   "description": "Hot plate magnetic stirrer",
+   "qty": "2",
+   "unit": "Nos"
+  },
+  {
+   "line": "2",
+   "make": "Hanna Instruments",
+   "catalog": "",
+   "description": "Digital pH meter",
+   "qty": "1",
+   "unit": "Set"
+  },
+  {
+   "line": "3",
+   "make": "",
+   "catalog": "",
+   "description": "Micropipette tips 200ul yellow",
+   "qty": "30",
+   "unit": "Pack"
+  }
+ ]
+}

@@ -1,0 +1,30 @@
+{
+ "id": "H09",
+ "kind": "quantity written first per line",
+ "items": [
+  {
+   "line": "1",
+   "make": "",
+   "catalog": "",
+   "description": "Petri dishes 90mm sterile (pack of 500)",
+   "qty": "10",
+   "unit": ""
+  },
+  {
+   "line": "2",
+   "make": "Sarstedt",
+   "catalog": "86.1562.010",
+   "description": "Inoculation loops 10ul",
+   "qty": "5",
+   "unit": ""
+  },
+  {
+   "line": "3",
+   "make": "",
+   "catalog": "",
+   "description": "Bunsen burner, natural gas",
+   "qty": "2",
+   "unit": ""
+  }
+ ]
+}

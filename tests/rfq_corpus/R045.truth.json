@@ -1,0 +1,47 @@
+{
+ "id": "R045",
+ "kind": "Excel, 1 title rows",
+ "note": "",
+ "items": [
+  {
+   "line": "1",
+   "make": "Ansell",
+   "catalog": "92-670",
+   "description": "TouchNTuff nitrile gloves, size M, 100 pcs",
+   "qty": "3",
+   "unit": "Pcs"
+  },
+  {
+   "line": "2",
+   "make": "",
+   "catalog": "",
+   "description": "Ethanol absolute AR grade, 2.5 L",
+   "qty": "3",
+   "unit": "Pcs"
+  },
+  {
+   "line": "3",
+   "make": "Corning",
+   "catalog": "CLS3599",
+   "description": "Costar 96-well cell culture plate, flat bottom, TC-treated",
+   "qty": "20",
+   "unit": "Box"
+  },
+  {
+   "line": "4",
+   "make": "Thermo Scientific",
+   "catalog": "368632",
+   "description": "Nalgene wide-mouth bottle, HDPE, 500 mL",
+   "qty": "3",
+   "unit": "Set"
+  },
+  {
+   "line": "5",
+   "make": "Gilson",
+   "catalog": "F171703",
+   "description": "Diamond tips D1000, bulk",
+   "qty": "3",
+   "unit": "Pcs"
+  }
+ ]
+}

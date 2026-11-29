@@ -1,0 +1,79 @@
+{
+ "id": "R047",
+ "kind": "Excel, 0 title rows",
+ "note": "",
+ "items": [
+  {
+   "line": "1",
+   "make": "",
+   "catalog": "",
+   "description": "Nitrile examination gloves, powder free, size L",
+   "qty": "100",
+   "unit": "Pack"
+  },
+  {
+   "line": "2",
+   "make": "Agilent",
+   "catalog": "5190-1599",
+   "description": "Screw cap vials 2 mL, amber, certified",
+   "qty": "2",
+   "unit": "Box"
+  },
+  {
+   "line": "3",
+   "make": "Whatman",
+   "catalog": "1001-125",
+   "description": "Qualitative filter paper Grade 1, 125 mm",
+   "qty": "25",
+   "unit": "Nos"
+  },
+  {
+   "line": "4",
+   "make": "Borosil",
+   "catalog": "1000D29",
+   "description": "Volumetric flask class A, 100 mL",
+   "qty": "10",
+   "unit": "Box"
+  },
+  {
+   "line": "5",
+   "make": "Duran",
+   "catalog": "21 801 54",
+   "description": "Laboratory bottle with GL45 screw cap, 1000 mL",
+   "qty": "25",
+   "unit": "Kit"
+  },
+  {
+   "line": "6",
+   "make": "",
+   "catalog": "",
+   "description": "Glass test tubes 16 x 150 mm, rimless",
+   "qty": "3",
+   "unit": "Bottle"
+  },
+  {
+   "line": "7",
+   "make": "Merck",
+   "catalog": "1.09535.0001",
+   "description": "Methanol for analysis EMSURE, 1 L",
+   "qty": "20",
+   "unit": "Pack"
+  },
+  {
+   "line": "8",
+   "make": "Gilson",
+   "catalog": "F144059M",
+   "description": "PIPETMAN Classic P200, 20-200 µL",
+   "qty": "2",
+   "unit": "Pack"
+  },
+  {
+   "line": "9",
+   "make": "Greiner Bio-One",
+   "catalog": "227261",
+   "description": "Cellstar 15 mL tubes, sterile, PP",
+   "qty": "20",
+   "unit": "Nos"
+  }
+ ]
+}

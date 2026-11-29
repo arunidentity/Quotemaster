@@ -1,0 +1,77 @@
+[
+ {
+  "id": "B01",
+  "file": "B01.txt",
+  "kind": "supplier-portal export with price columns to ignore"
+ },
+ {
+  "id": "B02",
+  "file": "B02.txt",
+  "kind": "lines with pack dimensions and 'x' inside description"
+ },
+ {
+  "id": "B03",
+  "file": "B03.txt",
+  "kind": "catalogue numbers with dots and slashes"
+ },
+ {
+  "id": "B04",
+  "file": "B04.txt",
+  "kind": "quantity column labelled 'Nos.' and unit inside description"
+ },
+ {
+  "id": "B05",
+  "file": "B05.txt",
+  "kind": "one line per item, manufacturer after catalogue in brackets"
+ },
+ {
+  "id": "B06",
+  "file": "B06.txt",
+  "kind": "lot / service lines"
+ },
+ {
+  "id": "B07",
+  "file": "B07.txt",
+  "kind": "items with alternative brand wording"
+ },
+ {
+  "id": "B08",
+  "file": "B08.txt",
+  "kind": "the owner enquiry with extra spaces and tabs"
+ },
+ {
+  "id": "B09",
+  "file": "B09.docx",
+  "kind": "Word table, 'Catalogue #' / 'Qty Req.' headings, no unit"
+ },
+ {
+  "id": "B10",
+  "file": "B10.docx",
+  "kind": "Word paragraphs separated by tabs (no table)"
+ },
+ {
+  "id": "B11",
+  "file": "B11.xlsx",
+  "kind": "Excel, brand and catalogue number in one cell, qty with unit"
+ },
+ {
+  "id": "B12",
+  "file": "B12.eml",
+  "kind": "HTML e-mail with a table"
+ },
+ {
+  "id": "B13",
+  "file": "B13.pdf",
+  "kind": "two-page PDF, 36 numbered lines"
+ },
+ {
+  "id": "B14",
+  "file": "B14.pdf",
+  "kind": "PDF table, quantity column before description, no unit column"
+ },
+ {
+  "id": "B15",
+  "file": "B15.docx",
+  "kind": "owner enquiry inside a one-cell Word box"
+ }
+]

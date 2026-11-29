@@ -1,0 +1,39 @@
+{
+ "id": "R015",
+ "kind": "Word table WITHOUT headings, order 0",
+ "note": "",
+ "items": [
+  {
+   "line": "1",
+   "make": "",
+   "catalog": "",
+   "description": "Aluminium foil roll, 30 cm x 75 m",
+   "qty": "25",
+   "unit": "Bottle"
+  },
+  {
+   "line": "2",
+   "make": "Eppendorf",
+   "catalog": "0030 120.094",
+   "description": "Safe-Lock tubes 1.5 mL, colourless, 1000 pcs",
+   "qty": "2",
+   "unit": "Bottle"
+  },
+  {
+   "line": "3",
+   "make": "Mettler Toledo",
+   "catalog": "30216623",
+   "description": "pH electrode InLab Expert Pro-ISM",
+   "qty": "2.5",
+   "unit": "Box"
+  },
+  {
+   "line": "4",
+   "make": "",
+   "catalog": "",
+   "description": "Lab coat, white cotton, size XL",
+   "qty": "25",
+   "unit": "EA"
+  }
+ ]
+}

@@ -1,0 +1,23 @@
+{
+ "id": "R027",
+ "kind": "Word multi-line items with labelled fields",
+ "note": "",
+ "items": [
+  {
+   "line": "1",
+   "make": "Macherey-Nagel",
+   "catalog": "740609.50",
+   "description": "NucleoSpin Plasmid kit, 50 preps",
+   "qty": "100",
+   "unit": "Kit"
+  },
+  {
+   "line": "2",
+   "make": "Thermo Scientific",
+   "catalog": "368632",
+   "description": "Nalgene wide-mouth bottle, HDPE, 500 mL",
+   "qty": "50",
+   "unit": "Pcs"
+  }
+ ]
+}

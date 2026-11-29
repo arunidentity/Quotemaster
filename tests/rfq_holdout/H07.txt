@@ -1,0 +1,4 @@
+| Line | Part No | Manufacturer | Description | Qty | UOM |
+|---|---|---|---|---|---|
+| 10 | 5067-4626 | Agilent | High Sensitivity DNA kit | 1 | KIT |
+| 20 | 186003034 | Waters | ACQUITY UPLC BEH C18 column | 2 | EA |
