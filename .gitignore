@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+build/*/
+dist/
+dist-installer/
+logs/
+*.spec.bak
+
+# MILAB private data must never be committed (the repository is public)
+*.db
+*.sqlite
+*.sqlite3
+Tally_Excel_Files/
+MILAB_private/
+milab_private/
+*.xlsx.private

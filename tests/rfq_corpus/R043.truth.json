@@ -1,0 +1,39 @@
+{
+ "id": "R043",
+ "kind": "PDF numbered text, style 2, sep ' - '",
+ "note": "",
+ "items": [
+  {
+   "line": "1",
+   "make": "",
+   "catalog": "",
+   "description": "Spatula stainless steel double ended 150 mm",
+   "qty": "2",
+   "unit": "Box"
+  },
+  {
+   "line": "2",
+   "make": "Gilson",
+   "catalog": "F171703",
+   "description": "Diamond tips D1000, bulk",
+   "qty": "3",
+   "unit": "Pcs"
+  },
+  {
+   "line": "3",
+   "make": "Isolab",
+   "catalog": "025.01.250",
+   "description": "Graduated cylinder PP 250 mL",
+   "qty": "1",
+   "unit": "Pack"
+  },
+  {
+   "line": "4",
+   "make": "",
+   "catalog": "",
+   "description": "Glass test tubes 16 x 150 mm, rimless",
+   "qty": "12",
+   "unit": "Bottle"
+  }
+ ]
+}

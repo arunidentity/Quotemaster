@@ -1,0 +1,71 @@
+{
+ "id": "R046",
+ "kind": "Excel, 2 title rows",
+ "note": "",
+ "items": [
+  {
+   "line": "1",
+   "make": "Memmert",
+   "catalog": "UN55",
+   "description": "Universal oven, natural convection, 53 L",
+   "qty": "20",
+   "unit": "Box"
+  },
+  {
+   "line": "2",
+   "make": "Heidolph",
+   "catalog": "036110010",
+   "description": "Magnetic stirrer Hei-Mix S",
+   "qty": "50",
+   "unit": "Nos"
+  },
+  {
+   "line": "3",
+   "make": "Sarstedt",
+   "catalog": "72.690.001",
+   "description": "Micro tube 2 mL, PP, with lid",
+   "qty": "1000",
+   "unit": "EA"
+  },
+  {
+   "line": "4",
+   "make": "Biologix",
+   "catalog": "07-1500",
+   "description": "Microcentrifuge tubes 1.5 mL, natural",
+   "qty": "2.5",
+   "unit": "Nos"
+  },
+  {
+   "line": "5",
+   "make": "Waters",
+   "catalog": "186002350",
+   "description": "XBridge C18 column 3.5 µm, 4.6 x 150 mm",
+   "qty": "25",
+   "unit": "Bottle"
+  },
+  {
+   "line": "6",
+   "make": "Cytiva",
+   "catalog": "28-9036-43",
+   "description": "Amicon spin column holder",
+   "qty": "1000",
+   "unit": "Nos"
+  },
+  {
+   "line": "7",
+   "make": "Sigma-Aldrich",
+   "catalog": "A9418-100G",
+   "description": "Albumin from bovine serum, lyophilized powder",
+   "qty": "3",
+   "unit": "Kit"
+  },
+  {
+   "line": "8",
+   "make": "",
+   "catalog": "",
+   "description": "Sealing film roll 4 in x 125 ft",
+   "qty": "1",
+   "unit": "Set"
+  }
+ ]
+}

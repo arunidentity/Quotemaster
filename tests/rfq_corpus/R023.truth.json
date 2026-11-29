@@ -1,0 +1,55 @@
+{
+ "id": "R023",
+ "kind": "Word numbered text, style 0, sep '  ', catalogue numbers only",
+ "note": "",
+ "items": [
+  {
+   "line": "1",
+   "make": "Ansell",
+   "catalog": "92-670",
+   "description": "",
+   "qty": "25",
+   "unit": "EA"
+  },
+  {
+   "line": "2",
+   "make": "Axygen",
+   "catalog": "T-1000-B",
+   "description": "",
+   "qty": "12",
+   "unit": "Bottle"
+  },
+  {
+   "line": "3",
+   "make": "Memmert",
+   "catalog": "UN55",
+   "description": "",
+   "qty": "10",
+   "unit": "Nos"
+  },
+  {
+   "line": "4",
+   "make": "Borosil",
+   "catalog": "1000D29",
+   "description": "",
+   "qty": "25",
+   "unit": "Bottle"
+  },
+  {
+   "line": "5",
+   "make": "Whatman",
+   "catalog": "1001-125",
+   "description": "",
+   "qty": "12",
+   "unit": "Pack"
+  },
+  {
+   "line": "6",
+   "make": "Hettich",
+   "catalog": "1701-01",
+   "description": "",
+   "qty": "1000",
+   "unit": "EA"
+  }
+ ]
+}

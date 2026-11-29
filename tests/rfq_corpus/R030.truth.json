@@ -1,0 +1,47 @@
+{
+ "id": "R030",
+ "kind": "PDF table, header set 0, order 0",
+ "note": "",
+ "items": [
+  {
+   "line": "1",
+   "make": "Hettich",
+   "catalog": "1701-01",
+   "description": "Universal 320 benchtop centrifuge",
+   "qty": "25",
+   "unit": "Box"
+  },
+  {
+   "line": "2",
+   "make": "Greiner Bio-One",
+   "catalog": "227261",
+   "description": "Cellstar 15 mL tubes, sterile, PP",
+   "qty": "12",
+   "unit": "Nos"
+  },
+  {
+   "line": "3",
+   "make": "",
+   "catalog": "",
+   "description": "Spatula stainless steel double ended 150 mm",
+   "qty": "5",
+   "unit": "EA"
+  },
+  {
+   "line": "4",
+   "make": "Sarstedt",
+   "catalog": "72.690.001",
+   "description": "Micro tube 2 mL, PP, with lid",
+   "qty": "2",
+   "unit": "EA"
+  },
+  {
+   "line": "5",
+   "make": "Axygen",
+   "catalog": "T-1000-B",
+   "description": "Universal pipette tips 1000 µL, blue, bulk",
+   "qty": "1000",
+   "unit": "Pcs"
+  }
+ ]
+}

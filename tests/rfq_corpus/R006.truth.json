@@ -1,0 +1,31 @@
+{
+ "id": "R006",
+ "kind": "Word table, header set 1, order 1",
+ "note": "",
+ "items": [
+  {
+   "line": "1",
+   "make": "Corning",
+   "catalog": "430829",
+   "description": "Falcon conical centrifuge tubes 50 mL, sterile",
+   "qty": "25",
+   "unit": "Bottle"
+  },
+  {
+   "line": "2",
+   "make": "Thermo Scientific",
+   "catalog": "4628",
+   "description": "Finnpipette F1 multichannel 8-ch, 30-300 µL",
+   "qty": "1",
+   "unit": "Bottle"
+  },
+  {
+   "line": "3",
+   "make": "",
+   "catalog": "",
+   "description": "Spatula stainless steel double ended 150 mm",
+   "qty": "12",
+   "unit": "Nos"
+  }
+ ]
+}

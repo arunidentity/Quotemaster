@@ -167,6 +167,13 @@ def evaluate(job, policy=None, today=None):
                 out.append(_f("BELOW_MIN_MARGIN", RED, f"{tag}: {a['message']}; unit price {fmt(ln['price'])}.", rid, no, str(ln["price"])))
             elif a["status"] == "UNVERIFIABLE":
                 unverifiable.append(no)
+        # --- V2.3 automatic identification: anything not verified against local stock/sales needs a human look
+        idn = it.get("identification")
+        if idn and idn.get("status") != "VERIFIED":
+            out.append(_f("PRODUCT_NOT_VERIFIED", AMBER, f"{tag}: product identity not verified against stock or sales history ({idn.get('status')}): "
+                          + (idn.get("label") or "")[:140], rid, no, idn.get("status", "")))
+        if idn and idn.get("description_source"):
+            out.append(_f("DESCRIPTION_FROM_CODE", AMBER, f"{tag}: the RFQ gives no description; the line title is only the manufacturer and catalogue number.", rid, no))
         # --- price provenance / stock age
         ps = it.get("price_source") or {}
         if ps.get("type") == "history_quote":

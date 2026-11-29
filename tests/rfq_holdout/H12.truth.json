@@ -1,0 +1,22 @@
+{
+ "id": "H12",
+ "kind": "Word table without headings, code inside the description cell",
+ "items": [
+  {
+   "line": "1",
+   "make": "Mettler Toledo",
+   "catalog": "30019029",
+   "description": "Seven2Go pH meter S2",
+   "qty": "2",
+   "unit": "Nos"
+  },
+  {
+   "line": "2",
+   "make": "Ohaus",
+   "catalog": "30430044",
+   "description": "Scout portable balance",
+   "qty": "3",
+   "unit": "Nos"
+  }
+ ]
+}

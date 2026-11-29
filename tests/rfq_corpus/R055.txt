@@ -1,0 +1,13 @@
+From: buyer@example.invalid
+Subject: RFQ R055
+
+Dear Team,
+
+Request you to quote for:
+
+- Kartell, Wash bottle LDPE 500 mL, wide neck, 1565, 50 Pack
+- Corning, Falcon conical centrifuge tubes 50 mL, sterile, 430829, 1 Set
+
+Regards,
+Buyer
+Tel: +971 2 000 0000

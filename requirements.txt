@@ -1,6 +1,8 @@
 # Core app: Python 3.10+ standard library only (sqlite3, decimal, zipfile, xml.dom.minidom, tkinter).
 # Optional:
-openpyxl>=3.1      # only for importing .xlsx stock/quote files (CSV needs nothing)
+openpyxl>=3.1      # .xlsx import
+pypdf>=4.0         # PDF text
+pypdfium2>=4.30    # rendering scanned PDFs for OCR (optional)
 # Test/QA tooling only (not needed to run the app):
 python-docx
 lxml

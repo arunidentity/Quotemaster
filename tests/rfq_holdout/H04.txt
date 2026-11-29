@@ -1,0 +1,3 @@
+Qty	Unit	Description	Brand	Cat#
+12	ea	Volumetric flask 250 ml class A	Duran	24 678 44 54
+6	ea	Measuring cylinder 100 ml	Brand	32 715

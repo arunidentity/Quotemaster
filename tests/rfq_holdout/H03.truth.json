@@ -1,0 +1,30 @@
+{
+ "id": "H03",
+ "kind": "numbered with item code first and brackets",
+ "items": [
+  {
+   "line": "1",
+   "make": "Starlab",
+   "catalog": "S1120-3810",
+   "description": "TipOne tips 1000ul graduated",
+   "qty": "20",
+   "unit": "Pack"
+  },
+  {
+   "line": "2",
+   "make": "Thermo Scientific",
+   "catalog": "4651",
+   "description": "Finnpipette F3 single channel",
+   "qty": "4",
+   "unit": "Nos"
+  },
+  {
+   "line": "3",
+   "make": "Cole-Parmer",
+   "catalog": "EW-04661-10",
+   "description": "stir bar assortment",
+   "qty": "1",
+   "unit": "Set"
+  }
+ ]
+}

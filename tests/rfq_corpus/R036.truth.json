@@ -1,0 +1,63 @@
+{
+ "id": "R036",
+ "kind": "PDF table, header set 0, order 2",
+ "note": "",
+ "items": [
+  {
+   "line": "1",
+   "make": "Corning",
+   "catalog": "430829",
+   "description": "Falcon conical centrifuge tubes 50 mL, sterile",
+   "qty": "12",
+   "unit": "Pcs"
+  },
+  {
+   "line": "2",
+   "make": "Ansell",
+   "catalog": "92-670",
+   "description": "TouchNTuff nitrile gloves, size M, 100 pcs",
+   "qty": "5",
+   "unit": "Bottle"
+  },
+  {
+   "line": "3",
+   "make": "",
+   "catalog": "",
+   "description": "Spatula stainless steel double ended 150 mm",
+   "qty": "12",
+   "unit": "Pcs"
+  },
+  {
+   "line": "4",
+   "make": "Duran",
+   "catalog": "21 106 44",
+   "description": "Beaker low form, borosilicate glass 3.3, 600 mL",
+   "qty": "2.5",
+   "unit": "Pack"
+  },
+  {
+   "line": "5",
+   "make": "Corning",
+   "catalog": "CLS3599",
+   "description": "Costar 96-well cell culture plate, flat bottom, TC-treated",
+   "qty": "3",
+   "unit": "Set"
+  },
+  {
+   "line": "6",
+   "make": "Pall",
+   "catalog": "4612",
+   "description": "Acrodisc syringe filter 0.2 µm, 25 mm",
+   "qty": "1000",
+   "unit": "Bottle"
+  },
+  {
+   "line": "7",
+   "make": "Axygen",
+   "catalog": "T-1000-B",
+   "description": "Universal pipette tips 1000 µL, blue, bulk",
+   "qty": "25",
+   "unit": "Pack"
+  }
+ ]
+}

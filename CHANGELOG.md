@@ -1,6 +1,70 @@
 # QuoteMaster changelog
 
-## 2.2.0 (this release)
+## 2.4.0 - Real-data activation (Customer Master, inventory, sales history, price lists)
+
+- **Customer Master activation** (`qm/activate.py`): the Tally customer list becomes searchable customers in one click (Data Center > Customers). Repeat imports create no duplicates and never overwrite typed values or contacts. A shared TRN, a similar name or a 2027-workbook match is **never merged automatically**: it goes to a review list (keep both / merge, the old name stays as an alias). Aliases, branch, group and website fields; prospects (2027 lead workbook) are kept apart from customers.
+- **Inventory**: the movement workbook is recognised (`Item Name1`, `Cat No`, `Cat No 2`, `Closing Amt`, `Last Sold Price`); items with no quantity of any kind show "NO STOCK RECORDED"; a catalogue number typed on its own (even with spaces) or glued to a word in the description is probed exactly; an exact catalogue match always ranks first. Physical stock is never shown as available-to-promise; the valuation snapshot is never added to the movement report.
+- **Sales history** window (Data Center area): search by description words, catalogue, customer (aliases included), invoice, dates, unit; last / min / max / median over comparable lines only; approve a link between invoice wording and a catalogue number.
+- **Manufacturer price lists**: one reusable profile for any manufacturer (worksheet, heading row and columns chosen on screen; manufacturer, version, effective date can be typed when the sheet lacks them; discount % read safely; net price computed and flagged).
+- **Commercial fields kept apart**: historical quoted, last invoiced, last selling (inventory report), inventory book value, supplier list price, discounted purchase price, verified landed cost, proposed selling; GP % only against a verified landed cost (target 15 %); warnings for stale lists, currency, pack and missing cost.
+- **Data Center Overview**: counts, freshness and warnings per dataset.
+- Database schema 5 (additive; migration 005 can be rolled back). Upgrade from 2.2.x / 2.3.x keeps all data (automatic backup first).
+
+## 2.3.1 (this release): customer management and premium interface
+**Added**
+- **Customer Master** (`qm/customers.py`, migration `004_customers.sql`): a permanent local customer list with name (the only required field), code, address, city, emirate, country, contact number, e-mail, TRN, payment terms, notes and any number of contacts. Add, edit, search, archive and restore. Exact duplicates (same name after case / punctuation / spacing, same code or same TRN) are blocked; similar names ("... LLC" vs "...") are flagged for you to decide. Archived customers keep their history and can be restored.
+- **Customer list import** from Excel or CSV with a preview (new / duplicate / possible duplicate / repeated in file / no name), optional "fill empty fields only", and an automatic database backup before anything is written. All-or-nothing: a failed import changes nothing.
+- **Searchable customer dropdown** in the quotation workspace and the new-quotation dialog: alphabetical, filters as you type (partial words, any order), arrow keys / Enter / Escape / Tab, a pinned **+ Add New Customer** row, and quick-add without leaving the quotation. Selecting a customer fills the address and payment terms; everything stays editable for that quotation. A name that is not in the list can still be used for one quotation and saved with one click.
+- **Attention / Concerned Person** field directly below the customer: free text (titles, spelling and capitalisation exactly as typed), suggestions only from the selected customer's own contacts, "+ Add Contact", and an offer to remember a new person for next time. A contact is never suggested for another customer, and the field is optional. The person appears after "Attn:" in the Word and PDF quotation exactly as typed.
+- **Premium interface** in the brand palette (Deep Navy #0C304A, Ocean Blue #12668A, Emerald #098A76, Mint #5EE0AC, Soft White #F0F5F7), light and dark: sidebar with vector icons, application header, dashboard with live metrics, rounded cards / buttons / inputs with anti-aliased corners and subtle depth, themed dialogs for messages, errors and confirmations, progress indicator while an enquiry is read, redesigned RFQ review and new-quotation dialogs.
+- **Quotation workspace** arranged as A Customer information, B Quotation information, C Product information, D Quotation actions (pinned at the bottom). The window scrolls on small screens.
+- **Display scaling**: Windows DPI awareness, all sizes follow 100%-200% scaling, icons are vector and sharp at every scale, the sidebar collapses to icons (with hover names) and the action bar adapts on narrow windows.
+- Command line: `--customer-add NAME [--contact NAME]`, `--customer-list`, `--customer-import FILE [--commit]`.
+- Tests: 140 -> 202 (62 new: customer logic, real-window interface tests, layout at 4 resolutions x 4 scalings).
+- Windows build: upgrade from the published 2.3.0 and 2.2.0 installers, automatic pre-migration backup, database schema 4, customers and contacts surviving restart, upgrade, uninstall and reinstall; test report, validation report and screenshots attached to the release.
+
+**Changed**
+- Database schema 3 -> 4 (additive: two new tables; nothing existing is touched; reversible).
+- The quotation customer field is now the dropdown; the job stores `customer_id` beside the customer name (older quotations open unchanged).
+- Message boxes and prompts use the themed dialogs.
+
+**Unchanged (verified by the existing tests)**: RFQ extraction, OCR, product identification, price suggestions, confidence indicators, approval workflow, commercial calculations, the MILAB Word / PDF quotation layout, existing databases and saved quotations.
+
+## 2.3.0
+**Fixed**
+- RFQ import found no lines in the owner's enquiry `1. Gilson — F171703 — 10 Nos. / 2. Thermo Scientific — 368632 — 10 Nos.` (Word and PDF). The rigid 2.2 templates were replaced by a layout-independent engine. The enquiry is now a mandatory regression in Word, PDF, Word auto-numbering, pasted text and scanned PDF, and the installed app re-checks it in its self-test.
+- Windows data folder creation (`qm/paths.py`): `PureWindowsPath` has no `mkdir()`; the installed 2.2 build would have stopped at start-up without `QUOTEMASTER_HOME`. (Fixed in the 2.2.0 release build as well.)
+
+**Added**
+- `qm/rfq_extract.py` intelligent extraction:
+  - Table headings recognised by synonym, and tables without headings read by column content.
+  - PDF columns kept by position.
+  - Numbered, bulleted and multi-line items, labelled fields, and items written as sentences.
+  - Manufacturer recognition (lab brand dictionary plus manufacturers in your stock list).
+  - Catalogue numbers chosen by scoring.
+  - Confidence and source text per field; nothing is invented.
+- `rfq_import.py` readers: Word (automatic numbering, merged cells, one-cell boxes), PDF (two text modes), Excel .xlsx, CSV/TSV/TXT, e-mail .eml (HTML tables and attachments), images and scanned PDFs (OCR).
+- `qm/ocr.py`: Tesseract OCR bundled (English), used only when a document has no text layer. Every OCR line is marked for review.
+- `qm/identify.py` identification against local stock, invoices and quotations:
+  - Statuses: VERIFIED / PROBABLE / SUGGESTION / NOT FOUND.
+  - Verified stock items are applied with the 2.2 stock logic.
+  - Price suggestions use the 2.2 price-intelligence rules and are accepted only by the operator (logged in the price log and audit chain).
+  - Optional "Check manufacturer website" opens the browser; nothing is copied automatically.
+- Release gates: `PRODUCT_NOT_VERIFIED` and `DESCRIPTION_FROM_CODE` (AMBER) keep a human check before approval.
+- New interface: sidebar navigation, dashboard (current quotation, identification results, local data, recent quotations), redesigned workspace (items table with identification and suggested price, detail tabs), new RFQ review window, light and dark mode (remembered), responsive dashboard cards.
+- 96 synthetic RFQs in three corpora with field-level measurement (`tools/measure_extraction.py`; reports in the build logs).
+- Windows build checks:
+  - Extraction accuracy floors.
+  - Frozen-app self-test of the RFQ engine and OCR.
+  - Real upgrade from the published 2.2.0 installer, checking that the database and saved quotations are kept.
+  - Clean install and uninstall.
+
+**Unchanged**
+- Quotation document format, calculations, database schema (v3), release gates and approval workflow from 2.2, apart from the two new AMBER checks.
+
+**Tests**: 123 (2.2) -> 139.
+
+
 **Fixed**
 - Fresh RFQ now ALWAYS creates a new quotation (`qm/newjob.py`, `gui_newquote.py`). Previously importing RFQ lines replaced only the item list, so the old customer, address, quotation number, subject, supplier, freight, warranty, origin, delivery and per-item data stayed. Leak detector `newjob.find_leaks` is covered by tests on the JSON and the generated Word XML.
 - Short-description UOM ("packs", "boxes") no longer wraps; simple quotations fit one page (original page counts of the reference quotes are unchanged).

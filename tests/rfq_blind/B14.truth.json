@@ -1,0 +1,22 @@
+{
+ "id": "B14",
+ "kind": "PDF table, quantity column before description, no unit column",
+ "items": [
+  {
+   "line": "1",
+   "make": "Brand",
+   "catalog": "26300",
+   "description": "Pipette controller, rechargeable",
+   "qty": "3",
+   "unit": ""
+  },
+  {
+   "line": "2",
+   "make": "Brand",
+   "catalog": "4630131",
+   "description": "Bottle-top dispenser 1-10 mL",
+   "qty": "2",
+   "unit": ""
+  }
+ ]
+}

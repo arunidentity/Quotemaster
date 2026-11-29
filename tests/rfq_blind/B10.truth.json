@@ -1,0 +1,22 @@
+{
+ "id": "B10",
+ "kind": "Word paragraphs separated by tabs (no table)",
+ "items": [
+  {
+   "line": "1",
+   "make": "",
+   "catalog": "",
+   "description": "Safety goggles, anti-fog",
+   "qty": "15",
+   "unit": "Pcs"
+  },
+  {
+   "line": "2",
+   "make": "",
+   "catalog": "",
+   "description": "First aid kit, 50 person",
+   "qty": "2",
+   "unit": "Set"
+  }
+ ]
+}

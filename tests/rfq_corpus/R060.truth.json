@@ -1,0 +1,39 @@
+{
+ "id": "R060",
+ "kind": "e-mail with Word attachment",
+ "note": "",
+ "items": [
+  {
+   "line": "1",
+   "make": "Merck",
+   "catalog": "1.09535.0001",
+   "description": "Methanol for analysis EMSURE, 1 L",
+   "qty": "1000",
+   "unit": "Kit"
+  },
+  {
+   "line": "2",
+   "make": "Eppendorf",
+   "catalog": "0030 120.094",
+   "description": "Safe-Lock tubes 1.5 mL, colourless, 1000 pcs",
+   "qty": "10",
+   "unit": "Pack"
+  },
+  {
+   "line": "3",
+   "make": "IKA",
+   "catalog": "0003810000",
+   "description": "Vortex shaker MS 3 basic",
+   "qty": "5",
+   "unit": "Pcs"
+  },
+  {
+   "line": "4",
+   "make": "Biologix",
+   "catalog": "07-1500",
+   "description": "Microcentrifuge tubes 1.5 mL, natural",
+   "qty": "3",
+   "unit": "Nos"
+  }
+ ]
+}

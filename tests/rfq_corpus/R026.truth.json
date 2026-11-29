@@ -1,0 +1,47 @@
+{
+ "id": "R026",
+ "kind": "Word numbered text, style 3, sep ' - '",
+ "note": "",
+ "items": [
+  {
+   "line": "1",
+   "make": "Thermo Scientific",
+   "catalog": "368632",
+   "description": "Nalgene wide-mouth bottle, HDPE, 500 mL",
+   "qty": "20",
+   "unit": "Box"
+  },
+  {
+   "line": "2",
+   "make": "Waters",
+   "catalog": "186002350",
+   "description": "XBridge C18 column 3.5 µm, 4.6 x 150 mm",
+   "qty": "1",
+   "unit": "Nos"
+  },
+  {
+   "line": "3",
+   "make": "Eppendorf",
+   "catalog": "3123000063",
+   "description": "Research plus micropipette, single channel, 100-1000 µL",
+   "qty": "20",
+   "unit": "Bottle"
+  },
+  {
+   "line": "4",
+   "make": "Brand",
+   "catalog": "703310",
+   "description": "Transferpette S single channel 10-100 µL",
+   "qty": "12",
+   "unit": "Box"
+  },
+  {
+   "line": "5",
+   "make": "",
+   "catalog": "",
+   "description": "Nitrile examination gloves, powder free, size L",
+   "qty": "2.5",
+   "unit": "EA"
+  }
+ ]
+}

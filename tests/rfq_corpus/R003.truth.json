@@ -1,0 +1,23 @@
+{
+ "id": "R003",
+ "kind": "owner enquiry, Word automatic numbering",
+ "note": "regression variant",
+ "items": [
+  {
+   "line": "1",
+   "make": "Gilson",
+   "catalog": "F171703",
+   "description": "",
+   "qty": "10",
+   "unit": "Nos"
+  },
+  {
+   "line": "2",
+   "make": "Thermo Scientific",
+   "catalog": "368632",
+   "description": "",
+   "qty": "10",
+   "unit": "Nos"
+  }
+ ]
+}

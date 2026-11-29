@@ -35,7 +35,7 @@ def smoke(out):
     def database():
         from qm import maintenance
         st = maintenance.startup()
-        if not st["ok"] or st["version"] != 3:
+        if not st["ok"] or st["version"] != 5:
             raise RuntimeError(str(st))
         b = maintenance.backup_now("smoke")
         if not b or not maintenance.integrity(b)[0]:
@@ -71,7 +71,55 @@ def smoke(out):
         if j["meta"]["number"] or len(datacenter.PROFILES) < 10:
             raise RuntimeError("fresh job / profiles")
         return f"{len(datacenter.PROFILES)} import profiles, spec-first recommender, fresh-job builder"
-    for n, f in (("resources", resources), ("database", database), ("datahub", datahub), ("document", document), ("converters", converters_)):
+    def rfq_engine():
+        import rfq_import
+        want = [("1", "Gilson", "F171703", "10", "Nos"), ("2", "Thermo Scientific", "368632", "10", "Nos")]
+        got = []
+        for ext in ("docx", "pdf"):
+            _, rows, _ = rfq_import.read_file(root / "assets" / "samples" / f"Sample RFQ - Gilson and Thermo.{ext}")
+            g = [(r["id"], r["rfq_make"], r["rfq_catalog"], r["rfq_qty"], r["rfq_uom"]) for r in rows]
+            if g != want:
+                raise RuntimeError(f"{ext}: extracted {g}")
+            got.append(ext)
+        return "owner enquiry extracted from " + " and ".join(got) + " (2/2 lines, all fields)"
+    def ocr_():
+        import rfq_import
+        from qm import ocr
+        exe = ocr.find_tesseract()
+        if not exe:
+            raise RuntimeError("OCR component (Tesseract) not found")
+        _, rows, _ = rfq_import.read_file(root / "assets" / "samples" / "Sample RFQ - Gilson and Thermo (scanned).pdf")
+        g = [(r["id"], r["rfq_make"], r["rfq_catalog"], r["rfq_qty"], r["rfq_uom"]) for r in rows]
+        if g != [("1", "Gilson", "F171703", "10", "Nos"), ("2", "Thermo Scientific", "368632", "10", "Nos")]:
+            raise RuntimeError(f"scanned sample read as {g}")
+        return "scanned owner enquiry read by OCR (2/2 lines, all fields) using " + exe
+    def customers_():
+        import re, zipfile
+        from qm import customers as cm, db as qdb
+        from qm.export import export_job
+        c = qdb.connect(paths.db_path())
+        qdb.migrate(c)
+        cid = cm.add(c, "SYNTHETIC SMOKE CUSTOMER", city="Abu Dhabi", country="UAE", address="Synthetic Road 1")
+        cm.add_contact(c, cid, "Prof. Konstantin")
+        cm.add_contact(c, cid, "Dr. Munazza")
+        try:
+            cm.add(c, "synthetic smoke customer.")
+            raise RuntimeError("duplicate customer was not detected")
+        except cm.DuplicateCustomer:
+            pass
+        if [r["id"] for r in cm.search(c, "smoke")] != [cid] or sorted(x["name"] for x in cm.contacts(c, cid)) != ["Dr. Munazza", "Prof. Konstantin"]:
+            raise RuntimeError("customer search / contacts failed")
+        job = read_json(root / "fixtures" / "synthetic_previous.json")
+        cm.apply_to_meta(job["meta"], cm.get(c, cid))
+        job["meta"]["attention"] = "Prof. Konstantin"
+        out_docx = Path(tmp) / "customer.docx"
+        export_job(job, out_docx, report_dir=paths.reports_dir())
+        xml = re.sub(r"<[^>]+>", " ", zipfile.ZipFile(out_docx).read("word/document.xml").decode("utf-8"))
+        if "SYNTHETIC SMOKE CUSTOMER" not in xml or "Attn: Prof. Konstantin" not in re.sub(r"\s+", " ", xml):
+            raise RuntimeError("customer / concerned person missing from the quotation")
+        return "customer master (add, duplicate check, search, 2 contacts) and Attn line in the quotation"
+    for n, f in (("resources", resources), ("database", database), ("datahub", datahub), ("document", document), ("converters", converters_),
+                 ("rfq_engine", rfq_engine), ("ocr", ocr_), ("customers", customers_)):
         step(n, f)
     text = f"QuoteMaster {paths.version()} smoke test: {'OK' if ok else 'FAILED'}\n" + "\n".join(lines) + "\n"
     if out:
@@ -104,6 +152,10 @@ def main(argv=None):
     ap.add_argument("--version", action="store_true", help="print version and data folder")
     ap.add_argument("--smoke", type=Path, metavar="OUT_TXT", help="packaging smoke test: resources, DB migration, DOCX build; writes a result file")
     ap.add_argument("--gui-smoke", type=Path, metavar="OUT_TXT", help="open the real window briefly, then close (CI); writes a result file")
+    ap.add_argument("--customer-add", metavar="NAME", help="add a customer to the Customer Master (optionally with --contact)")
+    ap.add_argument("--contact", metavar="NAME", help="with --customer-add: also add this concerned person")
+    ap.add_argument("--customer-list", action="store_true", help="list active customers and their contacts")
+    ap.add_argument("--customer-import", type=Path, metavar="FILE", help="preview a CSV/Excel customer list (add --commit to write)")
     ap.add_argument("--backup", action="store_true", help="back up the database now")
     ap.add_argument("--restore", type=Path, metavar="BACKUP_DB", help="restore a backup (current DB saved first)")
     ap.add_argument("--migrate", action="store_true", help="apply DB migrations (takes a backup first when the DB exists)")
@@ -126,6 +178,31 @@ def main(argv=None):
             print("backup:", maintenance.backup_now("manual", a.db))
         else:
             print("previous database saved as:", maintenance.restore(a.restore, a.db))
+        return 0
+    if a.customer_add or a.customer_list or a.customer_import:
+        from qm import customers as cm, db as qdb, maintenance
+        st = maintenance.startup(a.db)
+        if not st["ok"]:
+            print("FATAL:", st["message"]); return 2
+        c = qdb.connect(a.db)
+        if a.customer_add:
+            cid = cm.add(c, a.customer_add)
+            if a.contact:
+                cm.add_contact(c, cid, a.contact)
+            print(f"added customer #{cid}: {a.customer_add}")
+        elif a.customer_import:
+            pv = cm.preview(c, a.customer_import)
+            if not pv["ok"]:
+                print("FATAL:", pv["error"]); return 2
+            print(f"{pv['source']}: {pv['counts']}")
+            if a.commit:
+                maintenance.backup_now("pre-customer-import", a.db)
+                print("imported:", cm.commit(c, pv))
+            else:
+                print("PREVIEW ONLY - nothing written. Re-run with --commit.")
+        else:
+            for r in cm.search(c):
+                print(f"{r['name']}\t" + "; ".join(x["name"] for x in cm.contacts(c, r["id"])))
         return 0
     if a.selftest and paths.frozen():
         return smoke(None)

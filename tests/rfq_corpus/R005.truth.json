@@ -1,0 +1,47 @@
+{
+ "id": "R005",
+ "kind": "Word table, header set 0, order 0",
+ "note": "",
+ "items": [
+  {
+   "line": "1",
+   "make": "Thermo Scientific",
+   "catalog": "4628",
+   "description": "Finnpipette F1 multichannel 8-ch, 30-300 µL",
+   "qty": "20",
+   "unit": "Set"
+  },
+  {
+   "line": "2",
+   "make": "Eppendorf",
+   "catalog": "0030 120.094",
+   "description": "Safe-Lock tubes 1.5 mL, colourless, 1000 pcs",
+   "qty": "3",
+   "unit": "Pack"
+  },
+  {
+   "line": "3",
+   "make": "Ansell",
+   "catalog": "92-670",
+   "description": "TouchNTuff nitrile gloves, size M, 100 pcs",
+   "qty": "10",
+   "unit": "Kit"
+  },
+  {
+   "line": "4",
+   "make": "Hettich",
+   "catalog": "1701-01",
+   "description": "Universal 320 benchtop centrifuge",
+   "qty": "1",
+   "unit": "Pack"
+  },
+  {
+   "line": "5",
+   "make": "Axygen",
+   "catalog": "T-1000-B",
+   "description": "Universal pipette tips 1000 µL, blue, bulk",
+   "qty": "100",
+   "unit": "Kit"
+  }
+ ]
+}

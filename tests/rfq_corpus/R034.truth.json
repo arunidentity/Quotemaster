@@ -1,0 +1,31 @@
+{
+ "id": "R034",
+ "kind": "PDF table, header set 4, order 0",
+ "note": "",
+ "items": [
+  {
+   "line": "1",
+   "make": "Hamilton",
+   "catalog": "80365",
+   "description": "Microliter syringe 10 µL, model 701 N",
+   "qty": "12",
+   "unit": "Box"
+  },
+  {
+   "line": "2",
+   "make": "Thermo Scientific",
+   "catalog": "4628",
+   "description": "Finnpipette F1 multichannel 8-ch, 30-300 µL",
+   "qty": "1000",
+   "unit": "Nos"
+  },
+  {
+   "line": "3",
+   "make": "Waters",
+   "catalog": "186002350",
+   "description": "XBridge C18 column 3.5 µm, 4.6 x 150 mm",
+   "qty": "3",
+   "unit": "Pack"
+  }
+ ]
+}

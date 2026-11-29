@@ -1,0 +1,31 @@
+{
+ "id": "R056",
+ "kind": "pasted e-mail, variant 2",
+ "note": "",
+ "items": [
+  {
+   "line": "1",
+   "make": "Borosil",
+   "catalog": "1000D29",
+   "description": "",
+   "qty": "2.5",
+   "unit": "Box"
+  },
+  {
+   "line": "2",
+   "make": "Kartell",
+   "catalog": "1565",
+   "description": "",
+   "qty": "3",
+   "unit": "Pack"
+  },
+  {
+   "line": "3",
+   "make": "Gilson",
+   "catalog": "F171703",
+   "description": "",
+   "qty": "12",
+   "unit": "EA"
+  }
+ ]
+}

@@ -1,0 +1,22 @@
+{
+ "id": "B06",
+ "kind": "lot / service lines",
+ "items": [
+  {
+   "line": "1",
+   "make": "Gilson",
+   "catalog": "",
+   "description": "Annual calibration of 12 pipettes",
+   "qty": "1",
+   "unit": "Lot"
+  },
+  {
+   "line": "2",
+   "make": "Hettich",
+   "catalog": "",
+   "description": "Preventive maintenance, Rotina 380R centrifuge",
+   "qty": "1",
+   "unit": "job"
+  }
+ ]
+}

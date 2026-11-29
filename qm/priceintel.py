@@ -35,6 +35,21 @@ def _num(x):
         return None
 
 
+PRICE_LIST_MAX_AGE_DAYS = 365
+
+
+def customer_keys(db, customer):
+    """name keys under which one customer may appear on invoices: its master name plus its approved aliases (never fuzzy)."""
+    from . import activate, customers
+    keys = {customers.name_key(customer)} if customer else set()
+    hit = activate.resolve(db, customer) if customer else None
+    if hit:
+        keys.add(customers.name_key(hit["name"]))
+        keys |= {customers.name_key(a) for a in activate.aliases(db, hit["id"])}
+    keys.discard("")
+    return keys
+
+
 def _evidence_row(r, basis, req_uom, today, customer, max_age):
     u = (r["uom"] or "").strip()
     if not u:
@@ -47,13 +62,22 @@ def _evidence_row(r, basis, req_uom, today, customer, max_age):
     return {"kind": "INVOICED", "basis": basis, "date": r["invoice_date"], "voucher": r["invoice_no"], "customer": r["customer"], "qty": r["qty"], "uom": u or None,
             "unit_price": _num(r["unit_price"]), "currency": r["currency"], "product_text": r["product"], "unit_match": unit,
             "is_return": bool(r["is_credit_note"]), "age_days": age, "stale": age is not None and age > max_age,
-            "same_customer": bool(customer and r["customer"] and r["customer"].casefold() == customer.casefold()), "source": r["source_ref"],
+            "same_customer": bool(customer and r["customer"] and (r["customer"].casefold() == customer.casefold() or _ckeys_hit(customer, r["customer"]))), "source": r["source_ref"],
             "flags": (r["data_flags"] or "")}
+
+
+_CK = {"customer": None, "keys": set()}
+
+
+def _ckeys_hit(customer, invoice_customer):
+    from . import customers
+    return _CK["customer"] == customer and customers.name_key(invoice_customer) in _CK["keys"]
 
 
 def collect(db, item, cand, customer=None, today=None, policy=None):
     """Evidence + proposal inputs for one (RFQ line, stock candidate) pair."""
     today = today or date.today()
+    _CK["customer"], _CK["keys"] = customer, customer_keys(db, customer)
     policy = policy or load_policy()
     max_age = int(policy["history_max_age_days"])
     code = cand.get("code") or ""
@@ -86,6 +110,15 @@ def collect(db, item, cand, customer=None, today=None, policy=None):
             ev["supplier"].append({"kind": "SUPPLIER PRICE", "supplier": r["supplier"], "quote_ref": r["quote_ref"], "date": r["quote_date"], "valid_until": r["valid_until"], "still_valid": valid,
                                    "unit_price": _num(r["unit_price"]), "currency": r["currency"], "basis": r["price_basis"], "pack": r["pack_size"], "uom": r["uom"],
                                    "landed_cost": _num(r["landed_cost"]), "source": r["source_ref"]})
+    if code:
+        for r in db.execute("SELECT t.* FROM price_list_items t JOIN import_batches b ON b.id=t.batch_id WHERE b.status='committed' AND LOWER(t.sku)=? "
+                            "ORDER BY COALESCE(t.effective_date,'') DESC, t.id DESC", (code.casefold(),)):
+            age = _age(r["effective_date"], today)
+            ev.setdefault("price_list", []).append({"kind": "MANUFACTURER PRICE LIST (not a landed cost)", "manufacturer": r["manufacturer"], "version": r["list_version"],
+                                                    "effective_date": r["effective_date"], "currency": r["currency"], "list_price": _num(r["list_price"]), "discount_pct": _num(r["discount"]),
+                                                    "net_price": _num(r["net_price"]), "pack": r["pack_size"], "uom": r["uom"], "age_days": age,
+                                                    "stale": age is None or age > PRICE_LIST_MAX_AGE_DAYS, "source": r["source_ref"]})
+    ev.setdefault("price_list", [])
     for e in ev["invoiced"]:
         if e["is_return"]:
             ev["excluded"]["returns"] += 1
@@ -193,6 +226,42 @@ def verified_cost_from(ev, today=None):
     return None
 
 
+def commercial_fields(ev, proposal=None, req_uom=""):
+    """The separate, labelled commercial concepts for ONE line (never blended) and the warnings that go with them."""
+    inv = [e for e in ev.get("invoiced", []) if not e["is_return"] and e["unit_price"] is not None]
+    last_inv = inv[0] if inv else None
+    quoted = ev.get("quoted", [])
+    ls = ev.get("last_sold_record")
+    pl = ev.get("price_list", [])
+    cost = verified_cost_from(ev)
+    flags = []
+    if pl:
+        top = pl[0]
+        if top["stale"]:
+            flags.append("price list %s is stale (older than %d days or undated)" % (top["version"] or top["effective_date"] or "?", PRICE_LIST_MAX_AGE_DAYS))
+        if (top["currency"] or "").upper() not in ("AED",):
+            flags.append("price list currency is %s, not AED: no conversion is assumed" % (top["currency"] or "unknown"))
+        if req_uom and top.get("pack") and str(top["pack"]).strip() and str(top["pack"]).strip().casefold() != str(req_uom).strip().casefold():
+            flags.append("price-list pack '%s' vs requested unit '%s': confirm pack size before using the price" % (top["pack"], req_uom))
+    if ev.get("comparable") is not None and inv and not ev["comparable"]:
+        flags.append("invoiced history exists but none is comparable (unit, currency or age)")
+    if any(e["unit_match"] != "SAME" for e in inv[:3]):
+        flags.append("most recent invoiced unit differs or is blank: do not compare per-unit rates blindly")
+    if cost is None:
+        flags.append("no verified landed cost: gross profit cannot be verified")
+    return {
+        "historical_quoted": quoted[0]["unit_price"] if quoted else None,
+        "last_invoiced": last_inv["unit_price"] if last_inv else None, "last_invoiced_date": last_inv["date"] if last_inv else None,
+        "last_selling_inventory_report": ls["rate"] if ls else None, "inventory_book_value_per_unit": ev.get("book_unit_value"),
+        "supplier_list_price": pl[0]["list_price"] if pl else None, "discounted_purchase_price": pl[0]["net_price"] if pl else None,
+        "price_list_currency": pl[0]["currency"] if pl else None,
+        "verified_landed_cost": cost["landed_cost"] if cost else None,
+        "proposed_selling": proposal["suggested_unit_price"] if proposal else None,
+        "gp_pct_verified": None if cost is None or not proposal or proposal["suggested_unit_price"] is None else
+        float(gross_profit_pct(proposal["suggested_unit_price"], parse_decimal(cost["landed_cost"], "cost", 4)) * 100),
+        "min_gp_target_pct": 15, "flags": flags}
+
+
 def format_evidence(ev, proposal=None):
     L = [f"Product {ev['code'] or '(no catalogue code)'}:"]
     for e in ev["invoiced"][:6]:
@@ -209,6 +278,9 @@ def format_evidence(ev, proposal=None):
         L.append("  LAST-SOLD per inventory report: %s @ %s to %s (%s)" % (l["date"], l["rate"], l["customer"], l["note"]))
     for s in ev["supplier"][:3]:
         L.append("  SUPPLIER %s: %s %s (%s, valid until %s)%s" % (s["supplier"], s["unit_price"], s["currency"], s["basis"], s["valid_until"], f" landed {s['landed_cost']}" if s["landed_cost"] else ""))
+    for pl in ev.get("price_list", [])[:2]:
+        L.append("  PRICE LIST %s %s: list %s, discount %s%%, net %s %s%s (NOT a landed cost)" % (pl["manufacturer"] or "?", pl["version"] or pl["effective_date"] or "", pl["list_price"], pl["discount_pct"],
+                                                                                         pl["net_price"], pl["currency"], " | STALE" if pl["stale"] else ""))
     if ev["book_unit_value"]:
         L.append("  Inventory BOOK value per unit %s (information only - NOT a landed cost)" % ev["book_unit_value"])
     for n in ev["notes"]:

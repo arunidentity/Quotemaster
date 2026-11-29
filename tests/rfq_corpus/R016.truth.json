@@ -1,0 +1,47 @@
+{
+ "id": "R016",
+ "kind": "Word table WITHOUT headings, order 1",
+ "note": "",
+ "items": [
+  {
+   "line": "1",
+   "make": "Qiagen",
+   "catalog": "69504",
+   "description": "DNeasy Blood & Tissue Kit (50)",
+   "qty": "20",
+   "unit": "Nos"
+  },
+  {
+   "line": "2",
+   "make": "Thermo Scientific",
+   "catalog": "4628",
+   "description": "Finnpipette F1 multichannel 8-ch, 30-300 µL",
+   "qty": "1000",
+   "unit": "Kit"
+  },
+  {
+   "line": "3",
+   "make": "Whatman",
+   "catalog": "1001-125",
+   "description": "Qualitative filter paper Grade 1, 125 mm",
+   "qty": "100",
+   "unit": "Bottle"
+  },
+  {
+   "line": "4",
+   "make": "Gilson",
+   "catalog": "F171703",
+   "description": "Diamond tips D1000, bulk",
+   "qty": "10",
+   "unit": "Set"
+  },
+  {
+   "line": "5",
+   "make": "Hamilton",
+   "catalog": "80365",
+   "description": "Microliter syringe 10 µL, model 701 N",
+   "qty": "20",
+   "unit": "Set"
+  }
+ ]
+}

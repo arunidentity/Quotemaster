@@ -1,0 +1,55 @@
+{
+ "id": "R020",
+ "kind": "Word numbered text, style 1, sep ' - '",
+ "note": "",
+ "items": [
+  {
+   "line": "1",
+   "make": "Thermo Scientific",
+   "catalog": "4628",
+   "description": "Finnpipette F1 multichannel 8-ch, 30-300 µL",
+   "qty": "10",
+   "unit": "Pcs"
+  },
+  {
+   "line": "2",
+   "make": "Mettler Toledo",
+   "catalog": "30216623",
+   "description": "pH electrode InLab Expert Pro-ISM",
+   "qty": "100",
+   "unit": "EA"
+  },
+  {
+   "line": "3",
+   "make": "Pall",
+   "catalog": "4612",
+   "description": "Acrodisc syringe filter 0.2 µm, 25 mm",
+   "qty": "1",
+   "unit": "Pcs"
+  },
+  {
+   "line": "4",
+   "make": "Brand",
+   "catalog": "703310",
+   "description": "Transferpette S single channel 10-100 µL",
+   "qty": "2.5",
+   "unit": "EA"
+  },
+  {
+   "line": "5",
+   "make": "Cytiva",
+   "catalog": "28-9036-43",
+   "description": "Amicon spin column holder",
+   "qty": "1",
+   "unit": "EA"
+  },
+  {
+   "line": "6",
+   "make": "Memmert",
+   "catalog": "UN55",
+   "description": "Universal oven, natural convection, 53 L",
+   "qty": "100",
+   "unit": "EA"
+  }
+ ]
+}

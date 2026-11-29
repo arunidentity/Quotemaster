@@ -1,6 +1,16 @@
-# QuoteMaster 2.2 - start here
+# QuoteMaster 2.3 - start here
 
-Install with `QuoteMaster_Setup_2.2.0_x64.exe` (see `docs/RELEASE_STATUS.md`: the installer must still be built by the included Windows workflow). One-page how-to: `docs/GUIDE_QuoteMaster_2.2_one_page.pdf`. What changed: `CHANGELOG.md`. Limits and missing inputs: `docs/LIMITATIONS_AND_MISSING_INPUTS_2.2.md`.
+Install with `QuoteMaster_Setup_2.3.0_x64.exe` (download link in `docs/WINDOWS_BUILD_REPORT_2.3.0.md`). Then:
+
+1. Open QuoteMaster from the Start menu. The Dashboard opens.
+2. Click **Import an RFQ file** (Word, PDF, Excel, e-mail, CSV, text, or a scan/photo) or **Paste an e-mail enquiry**.
+3. Check the extracted lines (amber = please look) and click **Create quotation from these lines**.
+4. Enter the customer and confirm the terms. Every line is checked against your stock and sales history automatically.
+5. In the workspace, review the identification (green / amber / red), click **Accept suggested prices** or type prices, then **Release and approval** and **Export quotation**.
+
+Try it first with **Try the sample enquiry** (Gilson F171703 and Thermo Scientific 368632).
+More: `docs/RFQ_ENGINE_2.3.md` (how it works), `docs/EXTRACTION_ACCURACY_2.3.md` (measured accuracy), `docs/LIMITATIONS_2.3.md`, `CHANGELOG.md`.
+Previous release: 2.2.0 stays downloadable as release `v2.2.0-ci` (see `docs/WINDOWS_BUILD_REPORT_2.2.0.md`).
 
 ---
 (The text below is the older V1.1 note, kept for reference.)

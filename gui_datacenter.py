@@ -21,7 +21,7 @@ class DataCenter:
         nb.add(self.imp, text="1. Import a file")
         nb.add(self.hist, text="Imported batches / rollback")
         self.path, self.rows, self.pv = None, None, None
-        self.vars = {k: tk.StringVar() for k in ("file", "source", "sheet", "header", "currency", "asof", "note")}
+        self.vars = {k: tk.StringVar() for k in ("file", "source", "sheet", "header", "currency", "asof", "note", "maker", "version", "effective")}
         top = ttk.Frame(self.imp)
         top.pack(fill="x")
         ttk.Button(top, text="Choose Excel / CSV file...", command=self.choose).grid(row=0, column=0, sticky="w")
@@ -56,6 +56,12 @@ class DataCenter:
         ttk.Label(fin, text="Report 'as of' date YYYY-MM-DD (stock/AR/PO snapshots)").grid(row=0, column=2, sticky="w", padx=10)
         ttk.Entry(fin, textvariable=self.vars["asof"], width=12).grid(row=0, column=3, sticky="w")
         ttk.Button(fin, text="Import into database", command=self.commit).grid(row=0, column=4, padx=14)
+        ttk.Label(fin, text="Price list only: manufacturer / version / effective date (used when the sheet has no such column)").grid(row=1, column=0, columnspan=4, sticky="w", pady=(6, 0))
+        pl = ttk.Frame(fin)
+        pl.grid(row=2, column=0, columnspan=5, sticky="w")
+        for key, lab, wd in (("maker", "Manufacturer", 22), ("version", "List version", 14), ("effective", "Effective date YYYY-MM-DD", 12)):
+            ttk.Label(pl, text=lab).pack(side="left", padx=(0, 4))
+            ttk.Entry(pl, textvariable=self.vars[key], width=wd).pack(side="left", padx=(0, 12))
         ttk.Label(self.imp, text="A backup of your database is taken automatically before every import. Rejected rows are never silently dropped.").pack(anchor="w")
         self.tree = ttk.Treeview(self.hist, columns=("id", "type", "file", "when", "asof", "ok", "rej", "status"), show="headings", height=14)
         for c, t, wd in (("id", "Batch", 50), ("type", "Type", 130), ("file", "File", 260), ("when", "Imported", 150), ("asof", "As of", 90), ("ok", "Rows", 60), ("rej", "Rejected", 70), ("status", "Status", 90)):
@@ -68,6 +74,8 @@ class DataCenter:
         ttk.Button(hb, text="Roll back selected batch", command=self.rollback).pack(side="left", padx=6)
         ttk.Button(hb, text="Save rejected rows of selected batch...", command=self.rejects).pack(side="left")
         self.refresh()
+        import gui_activation
+        gui_activation.install(self, nb)
 
     # ---- helpers
     def key(self):
@@ -193,12 +201,16 @@ class DataCenter:
         if not messagebox.askyesno("Import", msg, parent=self.win):
             return
         try:
-            res = dc.commit(self.conn, pv, snapshot_asof=asof, currency=cur, actor="operator", allow_reimport=bool(pv["same_file_batches"]))
+            res = dc.commit(self.conn, pv, snapshot_asof=asof, currency=cur, actor="operator", allow_reimport=bool(pv["same_file_batches"]),
+                            defaults={"manufacturer": self.vars["maker"].get().strip(), "list_version": self.vars["version"].get().strip(),
+                                      "effective_date": self.vars["effective"].get().strip()} if self.key() == "price_list" else None)
         except Exception as exc:
             messagebox.showerror("Import stopped - nothing was changed", str(exc), parent=self.win)
             return
         self.say("IMPORTED batch %s.\n%s" % (res, dc.describe(pv)))
         self.refresh()
+        if getattr(self, "overview", None):
+            self.overview.refresh()
 
     def refresh(self):
         self.tree.delete(*self.tree.get_children())

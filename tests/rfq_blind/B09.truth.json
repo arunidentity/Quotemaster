@@ -1,0 +1,22 @@
+{
+ "id": "B09",
+ "kind": "Word table, 'Catalogue #' / 'Qty Req.' headings, no unit",
+ "items": [
+  {
+   "line": "1",
+   "make": "Kimtech",
+   "catalog": "11520596",
+   "description": "Kimwipes delicate task wipers",
+   "qty": "30",
+   "unit": ""
+  },
+  {
+   "line": "2",
+   "make": "Brand",
+   "catalog": "Z613231",
+   "description": "Spatula with scoop, 210 mm",
+   "qty": "10",
+   "unit": ""
+  }
+ ]
+}

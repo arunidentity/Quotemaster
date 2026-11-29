@@ -1,0 +1,71 @@
+{
+ "id": "R008",
+ "kind": "Word table, header set 3, order 3",
+ "note": "",
+ "items": [
+  {
+   "line": "1",
+   "make": "Hermle",
+   "catalog": "Z446",
+   "description": "Universal centrifuge Z 446, without rotor",
+   "qty": "1000",
+   "unit": "EA"
+  },
+  {
+   "line": "2",
+   "make": "Biologix",
+   "catalog": "07-1500",
+   "description": "Microcentrifuge tubes 1.5 mL, natural",
+   "qty": "3",
+   "unit": "EA"
+  },
+  {
+   "line": "3",
+   "make": "Thermo Scientific",
+   "catalog": "4628",
+   "description": "Finnpipette F1 multichannel 8-ch, 30-300 µL",
+   "qty": "50",
+   "unit": "Set"
+  },
+  {
+   "line": "4",
+   "make": "Ohaus",
+   "catalog": "PX224",
+   "description": "Pioneer analytical balance 220 g",
+   "qty": "1000",
+   "unit": "Pack"
+  },
+  {
+   "line": "5",
+   "make": "Mettler Toledo",
+   "catalog": "30216623",
+   "description": "pH electrode InLab Expert Pro-ISM",
+   "qty": "100",
+   "unit": "Pcs"
+  },
+  {
+   "line": "6",
+   "make": "",
+   "catalog": "",
+   "description": "Sealing film roll 4 in x 125 ft",
+   "qty": "2",
+   "unit": "Pcs"
+  },
+  {
+   "line": "7",
+   "make": "Ansell",
+   "catalog": "92-670",
+   "description": "TouchNTuff nitrile gloves, size M, 100 pcs",
+   "qty": "20",
+   "unit": "Nos"
+  },
+  {
+   "line": "8",
+   "make": "Agilent",
+   "catalog": "5190-1599",
+   "description": "Screw cap vials 2 mL, amber, certified",
+   "qty": "100",
+   "unit": "Box"
+  }
+ ]
+}

@@ -1,0 +1,23 @@
+{
+ "id": "R028",
+ "kind": "Word multi-line items with labelled fields",
+ "note": "",
+ "items": [
+  {
+   "line": "1",
+   "make": "Axygen",
+   "catalog": "T-1000-B",
+   "description": "Universal pipette tips 1000 µL, blue, bulk",
+   "qty": "1000",
+   "unit": "EA"
+  },
+  {
+   "line": "2",
+   "make": "Ohaus",
+   "catalog": "PX224",
+   "description": "Pioneer analytical balance 220 g",
+   "qty": "1000",
+   "unit": "Box"
+  }
+ ]
+}

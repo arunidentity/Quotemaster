@@ -7,3 +7,5 @@ python-docx
 lxml
 pillow
 numpy
+reportlab
+pypdfium2>=4.30

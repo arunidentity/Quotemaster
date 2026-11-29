@@ -1,0 +1,31 @@
+{
+ "id": "R058",
+ "kind": "pasted e-mail, variant 1",
+ "note": "",
+ "items": [
+  {
+   "line": "1",
+   "make": "Borosil",
+   "catalog": "1000D29",
+   "description": "Volumetric flask class A, 100 mL",
+   "qty": "100",
+   "unit": "Pack"
+  },
+  {
+   "line": "2",
+   "make": "Axygen",
+   "catalog": "T-1000-B",
+   "description": "Universal pipette tips 1000 µL, blue, bulk",
+   "qty": "12",
+   "unit": "EA"
+  },
+  {
+   "line": "3",
+   "make": "Whatman",
+   "catalog": "1001-125",
+   "description": "Qualitative filter paper Grade 1, 125 mm",
+   "qty": "25",
+   "unit": "Nos"
+  }
+ ]
+}

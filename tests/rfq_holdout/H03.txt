@@ -1,0 +1,4 @@
+RFQ# SYN-77
+1) [S1120-3810] Starlab TipOne tips 1000ul graduated -- 20 pkts
+2) [4651] Thermo Scientific Finnpipette F3 single channel -- 4 nos
+3) [EW-04661-10] Cole-Parmer stir bar assortment -- 1 set

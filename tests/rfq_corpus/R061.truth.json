@@ -1,0 +1,23 @@
+{
+ "id": "R061",
+ "kind": "e-mail with Word attachment",
+ "note": "",
+ "items": [
+  {
+   "line": "1",
+   "make": "Memmert",
+   "catalog": "UN55",
+   "description": "Universal oven, natural convection, 53 L",
+   "qty": "5",
+   "unit": "Pcs"
+  },
+  {
+   "line": "2",
+   "make": "Thermo Scientific",
+   "catalog": "4628",
+   "description": "Finnpipette F1 multichannel 8-ch, 30-300 µL",
+   "qty": "50",
+   "unit": "Pcs"
+  }
+ ]
+}

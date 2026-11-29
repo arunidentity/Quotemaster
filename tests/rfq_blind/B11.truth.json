@@ -1,0 +1,22 @@
+{
+ "id": "B11",
+ "kind": "Excel, brand and catalogue number in one cell, qty with unit",
+ "items": [
+  {
+   "line": "1",
+   "make": "Bio-Rad",
+   "catalog": "1613101",
+   "description": "Agarose, molecular grade, 100 g",
+   "qty": "2",
+   "unit": "Bottle"
+  },
+  {
+   "line": "2",
+   "make": "Thermo Scientific",
+   "catalog": "SM0311",
+   "description": "DNA ladder 1 kb",
+   "qty": "1",
+   "unit": "Kit"
+  }
+ ]
+}

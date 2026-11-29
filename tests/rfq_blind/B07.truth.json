@@ -1,0 +1,22 @@
+{
+ "id": "B07",
+ "kind": "items with alternative brand wording",
+ "items": [
+  {
+   "line": "1",
+   "make": "IKA",
+   "catalog": "C-MAG HS 7",
+   "description": "Magnetic stirrer with hot plate, or equivalent",
+   "qty": "2",
+   "unit": "Nos"
+  },
+  {
+   "line": "2",
+   "make": "Memmert",
+   "catalog": "WNB22",
+   "description": "Water bath 22 L, or equivalent",
+   "qty": "1",
+   "unit": "Nos"
+  }
+ ]
+}

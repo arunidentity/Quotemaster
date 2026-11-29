@@ -1,0 +1,16 @@
+From: buyer@example.invalid
+Subject: RFQ R059
+
+Dear Team,
+
+Request you to quote for:
+
+Item 1: Methanol for analysis EMSURE, 1 L; Merck; Cat No: 1.09535.0001; Qty: 2 Kit
+Item 2: Qualitative filter paper Grade 1, 125 mm; Whatman; Cat No: 1001-125; Qty: 12 Bottle
+Item 3: Volumetric flask class A, 100 mL; Borosil; Cat No: 1000D29; Qty: 12 Pcs
+Item 4: Screw cap vials 2 mL, amber, certified; Agilent; Cat No: 5190-1599; Qty: 5 Set
+Item 5: Nalgene wide-mouth bottle, HDPE, 500 mL; Thermo Scientific; Cat No: 368632; Qty: 3 Box
+
+Regards,
+Buyer
+Tel: +971 2 000 0000

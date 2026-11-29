@@ -1,0 +1,30 @@
+{
+ "id": "B05",
+ "kind": "one line per item, manufacturer after catalogue in brackets",
+ "items": [
+  {
+   "line": "1",
+   "make": "Gilson",
+   "catalog": "F123601",
+   "description": "",
+   "qty": "3",
+   "unit": "Pcs"
+  },
+  {
+   "line": "2",
+   "make": "Gilson",
+   "catalog": "F123602",
+   "description": "",
+   "qty": "3",
+   "unit": "Pcs"
+  },
+  {
+   "line": "3",
+   "make": "Thermo Scientific",
+   "catalog": "4642010",
+   "description": "",
+   "qty": "1",
+   "unit": "Pcs"
+  }
+ ]
+}

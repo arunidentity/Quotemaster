@@ -1,0 +1,14 @@
+From: buyer@example.invalid
+Subject: RFQ R057
+
+Dear Team,
+
+Request you to quote for:
+
+Borosil - 1000D29 - Volumetric flask class A, 100 mL - 2.5 Kit
+Sartorius - BSA224S-CW - Analytical balance 220 g x 0.1 mg - 3 Bottle
+Memmert - UN55 - Universal oven, natural convection, 53 L - 1 Nos
+
+Regards,
+Buyer
+Tel: +971 2 000 0000

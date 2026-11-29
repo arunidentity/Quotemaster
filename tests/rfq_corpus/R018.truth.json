@@ -1,0 +1,47 @@
+{
+ "id": "R018",
+ "kind": "Word table WITHOUT headings, order 3",
+ "note": "",
+ "items": [
+  {
+   "line": "1",
+   "make": "Duran",
+   "catalog": "21 801 54",
+   "description": "Laboratory bottle with GL45 screw cap, 1000 mL",
+   "qty": "25",
+   "unit": "Pcs"
+  },
+  {
+   "line": "2",
+   "make": "Pall",
+   "catalog": "4612",
+   "description": "Acrodisc syringe filter 0.2 µm, 25 mm",
+   "qty": "10",
+   "unit": "Kit"
+  },
+  {
+   "line": "3",
+   "make": "Memmert",
+   "catalog": "UN55",
+   "description": "Universal oven, natural convection, 53 L",
+   "qty": "1",
+   "unit": "Nos"
+  },
+  {
+   "line": "4",
+   "make": "Corning",
+   "catalog": "CLS3599",
+   "description": "Costar 96-well cell culture plate, flat bottom, TC-treated",
+   "qty": "10",
+   "unit": "Pcs"
+  },
+  {
+   "line": "5",
+   "make": "Cytiva",
+   "catalog": "28-9036-43",
+   "description": "Amicon spin column holder",
+   "qty": "5",
+   "unit": "Kit"
+  }
+ ]
+}

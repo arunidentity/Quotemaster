@@ -1,0 +1,23 @@
+{
+ "id": "R002",
+ "kind": "owner enquiry (PDF)",
+ "note": "MANDATORY regression",
+ "items": [
+  {
+   "line": "1",
+   "make": "Gilson",
+   "catalog": "F171703",
+   "description": "",
+   "qty": "10",
+   "unit": "Nos"
+  },
+  {
+   "line": "2",
+   "make": "Thermo Scientific",
+   "catalog": "368632",
+   "description": "",
+   "qty": "10",
+   "unit": "Nos"
+  }
+ ]
+}

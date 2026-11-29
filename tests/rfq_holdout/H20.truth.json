@@ -1,0 +1,22 @@
+{
+ "id": "H20",
+ "kind": "forwarded e-mail with signature containing numbers",
+ "items": [
+  {
+   "line": "1",
+   "make": "Gilson",
+   "catalog": "F144059M",
+   "description": "PIPETMAN P1000",
+   "qty": "6",
+   "unit": "Nos"
+  },
+  {
+   "line": "2",
+   "make": "Gilson",
+   "catalog": "F144058M",
+   "description": "P200",
+   "qty": "6",
+   "unit": "Nos"
+  }
+ ]
+}

@@ -1,0 +1,23 @@
+{
+ "id": "R042",
+ "kind": "PDF numbered text, style 1, sep ' — '",
+ "note": "",
+ "items": [
+  {
+   "line": "1",
+   "make": "Heidolph",
+   "catalog": "036110010",
+   "description": "Magnetic stirrer Hei-Mix S",
+   "qty": "50",
+   "unit": "Pcs"
+  },
+  {
+   "line": "2",
+   "make": "Hettich",
+   "catalog": "1701-01",
+   "description": "Universal 320 benchtop centrifuge",
+   "qty": "25",
+   "unit": "Kit"
+  }
+ ]
+}

@@ -1,0 +1,47 @@
+{
+ "id": "R053",
+ "kind": "delimited text ','",
+ "note": "",
+ "items": [
+  {
+   "line": "1",
+   "make": "Brand",
+   "catalog": "703310",
+   "description": "Transferpette S single channel 10-100 µL",
+   "qty": "20",
+   "unit": "Pack"
+  },
+  {
+   "line": "2",
+   "make": "",
+   "catalog": "",
+   "description": "Nitrile examination gloves, powder free, size L",
+   "qty": "100",
+   "unit": "Pcs"
+  },
+  {
+   "line": "3",
+   "make": "Biologix",
+   "catalog": "07-1500",
+   "description": "Microcentrifuge tubes 1.5 mL, natural",
+   "qty": "50",
+   "unit": "EA"
+  },
+  {
+   "line": "4",
+   "make": "Kartell",
+   "catalog": "1565",
+   "description": "Wash bottle LDPE 500 mL, wide neck",
+   "qty": "5",
+   "unit": "Pack"
+  },
+  {
+   "line": "5",
+   "make": "",
+   "catalog": "",
+   "description": "Sealing film roll 4 in x 125 ft",
+   "qty": "20",
+   "unit": "Pcs"
+  }
+ ]
+}

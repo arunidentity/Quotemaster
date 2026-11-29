@@ -74,7 +74,15 @@ def read_table(path):
         text = data.decode("utf-8-sig")
     except UnicodeDecodeError:
         text = data.decode("cp1252")
-    dialect = csv.excel_tab if ext == ".tsv" else csv.Sniffer().sniff(text[:4096], delimiters=",;\t|") if text.strip() else csv.excel
+    if ext == ".tsv":
+        dialect = csv.excel_tab
+    elif text.strip():
+        try:
+            dialect = csv.Sniffer().sniff(text[:4096], delimiters=",;\t|")
+        except csv.Error:                       # e.g. a single-column file has no delimiter to detect
+            dialect = csv.excel
+    else:
+        dialect = csv.excel
     rd = csv.reader(io.StringIO(text), dialect)
     allrows = [r for r in rd]
     headers = [h.strip() for h in allrows[0]]

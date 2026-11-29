@@ -1,0 +1,22 @@
+{
+ "id": "B01",
+ "kind": "supplier-portal export with price columns to ignore",
+ "items": [
+  {
+   "line": "1",
+   "make": "Eppendorf",
+   "catalog": "5430000060",
+   "description": "Centrifuge tubes 5 mL",
+   "qty": "4",
+   "unit": "PAC"
+  },
+  {
+   "line": "2",
+   "make": "Eppendorf",
+   "catalog": "3120000909",
+   "description": "Research plus 0.5-10 uL",
+   "qty": "2",
+   "unit": "EA"
+  }
+ ]
+}

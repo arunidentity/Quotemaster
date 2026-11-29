@@ -1,0 +1,14 @@
+From: buyer@example.invalid
+Subject: RFQ R056
+
+Dear Team,
+
+Request you to quote for:
+
+Item 1: Borosil; Cat No: 1000D29; Qty: 2.5 Box
+Item 2: Kartell; Cat No: 1565; Qty: 3 Pack
+Item 3: Gilson; Cat No: F171703; Qty: 12 EA
+
+Regards,
+Buyer
+Tel: +971 2 000 0000

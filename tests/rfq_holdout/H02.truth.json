@@ -1,0 +1,22 @@
+{
+ "id": "H02",
+ "kind": "sentence-style request",
+ "items": [
+  {
+   "line": "1",
+   "make": "Sartorius",
+   "catalog": "BCE224I-1S",
+   "description": "analytical balance",
+   "qty": "3",
+   "unit": "Unit"
+  },
+  {
+   "line": "2",
+   "make": "",
+   "catalog": "",
+   "description": "nitrile gloves size M",
+   "qty": "2",
+   "unit": "Box"
+  }
+ ]
+}

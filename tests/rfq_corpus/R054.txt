@@ -1,0 +1,13 @@
+From: buyer@example.invalid
+Subject: RFQ R054
+
+Dear Team,
+
+Request you to quote for:
+
+Agilent - 5190-1599 - Screw cap vials 2 mL, amber, certified - 1,000 Nos
+Biologix - 07-1500 - Microcentrifuge tubes 1.5 mL, natural - 25 Box
+
+Regards,
+Buyer
+Tel: +971 2 000 0000

@@ -1,0 +1,79 @@
+{
+ "id": "R048",
+ "kind": "Excel, 1 title rows",
+ "note": "",
+ "items": [
+  {
+   "line": "1",
+   "make": "Isolab",
+   "catalog": "025.01.250",
+   "description": "Graduated cylinder PP 250 mL",
+   "qty": "1000",
+   "unit": "Box"
+  },
+  {
+   "line": "2",
+   "make": "Corning",
+   "catalog": "CLS3599",
+   "description": "Costar 96-well cell culture plate, flat bottom, TC-treated",
+   "qty": "50",
+   "unit": "Pack"
+  },
+  {
+   "line": "3",
+   "make": "Greiner Bio-One",
+   "catalog": "227261",
+   "description": "Cellstar 15 mL tubes, sterile, PP",
+   "qty": "20",
+   "unit": "Pcs"
+  },
+  {
+   "line": "4",
+   "make": "Mettler Toledo",
+   "catalog": "30216623",
+   "description": "pH electrode InLab Expert Pro-ISM",
+   "qty": "3",
+   "unit": "Bottle"
+  },
+  {
+   "line": "5",
+   "make": "",
+   "catalog": "",
+   "description": "Spatula stainless steel double ended 150 mm",
+   "qty": "5",
+   "unit": "Pack"
+  },
+  {
+   "line": "6",
+   "make": "Whatman",
+   "catalog": "1001-125",
+   "description": "Qualitative filter paper Grade 1, 125 mm",
+   "qty": "1",
+   "unit": "Pack"
+  },
+  {
+   "line": "7",
+   "make": "Sigma-Aldrich",
+   "catalog": "A9418-100G",
+   "description": "Albumin from bovine serum, lyophilized powder",
+   "qty": "2",
+   "unit": "Nos"
+  },
+  {
+   "line": "8",
+   "make": "Bio-Rad",
+   "catalog": "1610747",
+   "description": "4x Laemmli sample buffer, 10 mL",
+   "qty": "1",
+   "unit": "EA"
+  },
+  {
+   "line": "9",
+   "make": "Eppendorf",
+   "catalog": "3123000063",
+   "description": "Research plus micropipette, single channel, 100-1000 µL",
+   "qty": "12",
+   "unit": "Nos"
+  }
+ ]
+}

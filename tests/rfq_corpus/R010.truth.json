@@ -1,0 +1,71 @@
+{
+ "id": "R010",
+ "kind": "Word table, header set 5, order 1, continuation rows",
+ "note": "",
+ "items": [
+  {
+   "line": "1",
+   "make": "Ansell",
+   "catalog": "92-670",
+   "description": "TouchNTuff nitrile gloves, size M, 100 pcs",
+   "qty": "20",
+   "unit": "Bottle"
+  },
+  {
+   "line": "2",
+   "make": "Corning",
+   "catalog": "430829",
+   "description": "Falcon conical centrifuge tubes 50 mL, sterile",
+   "qty": "1",
+   "unit": "EA"
+  },
+  {
+   "line": "3",
+   "make": "Kartell",
+   "catalog": "1565",
+   "description": "Wash bottle LDPE 500 mL, wide neck",
+   "qty": "5",
+   "unit": "Nos"
+  },
+  {
+   "line": "4",
+   "make": "Sartorius",
+   "catalog": "BSA224S-CW",
+   "description": "Analytical balance 220 g x 0.1 mg",
+   "qty": "5",
+   "unit": "Nos"
+  },
+  {
+   "line": "5",
+   "make": "Agilent",
+   "catalog": "5190-1599",
+   "description": "Screw cap vials 2 mL, amber, certified",
+   "qty": "50",
+   "unit": "Kit"
+  },
+  {
+   "line": "6",
+   "make": "Gilson",
+   "catalog": "F144059M",
+   "description": "PIPETMAN Classic P200, 20-200 µL",
+   "qty": "2.5",
+   "unit": "Pcs"
+  },
+  {
+   "line": "7",
+   "make": "Gilson",
+   "catalog": "F171703",
+   "description": "Diamond tips D1000, bulk",
+   "qty": "12",
+   "unit": "Nos"
+  },
+  {
+   "line": "8",
+   "make": "",
+   "catalog": "",
+   "description": "Nitrile examination gloves, powder free, size L",
+   "qty": "20",
+   "unit": "Kit"
+  }
+ ]
+}
