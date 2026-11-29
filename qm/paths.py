@@ -42,7 +42,7 @@ def base_for(osname, env, home):
 
 
 def data_dir(create=True):
-    base = base_for(os.name, os.environ, str(Path.home()))
+    base = Path(base_for(os.name, os.environ, str(Path.home())))   # concrete path: PureWindowsPath has no mkdir()
     if create:
         for sub in ("", "backups", "logs", "reports", "jobs"):
             (base / sub).mkdir(parents=True, exist_ok=True)
