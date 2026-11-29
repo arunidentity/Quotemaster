@@ -619,8 +619,12 @@ def table_items(rows, extra_brands=()):
 
 
 # ----------------------------------------------------------------------------------------------- strategy: running text
+_CLOSING = re.compile(r"(?i)\b(?:regards|best wishes|thank(?:s| you)|sincerely|yours faithfully|delivery\s+(?:required|within|period|time|by|at)|"
+                      r"lead\s+time|quotation\s+(?:should|must|valid)|please\s+(?:send|submit|quote|confirm|note)|kindly\s+(?:send|submit|quote|confirm))\b")
+
+
 def _is_noise(line):
-    return bool(_NOISE.match(line)) or bool(re.match(r"^\s*[\w.+-]+@[\w-]+\.[\w.]+\s*$", line))
+    return bool(_NOISE.match(line)) or bool(re.match(r"^\s*[\w.+-]+@[\w-]+\.[\w.]+\s*$", line)) or bool(_CLOSING.search(line or ""))
 
 
 def block_items(lines, extra_brands=()):

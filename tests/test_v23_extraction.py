@@ -199,6 +199,12 @@ class ReaderRobustness(unittest.TestCase):
             with self.assertRaises(ValueError):
                 rfq_import.read_file(p)
 
+    def test_closing_sentence_is_not_part_of_the_last_item(self):
+        """Found on the Windows build (newer PDF library): an RFQ footer was appended to the last line's description."""
+        from qm.rfq_extract import extract_text
+        r = extract_text("1) XBridge C18 column 3.5 um (Waters 186002350) 2 EA\nDelivery required within 2 weeks. Regards, Lab Manager")
+        self.assertEqual([i["description"] for i in r["items"]], ["XBridge C18 column 3.5 um"])
+
     def test_legacy_pipe_format_still_parsed(self):
         import rfq_import
         rows, _ = rfq_import.text_rows("no|title|uom|qty")
