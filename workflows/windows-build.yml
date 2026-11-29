@@ -1,0 +1,94 @@
+name: QuoteMaster Windows build and test
+on:
+  push: { branches: [main], tags: ["v*"] }
+  pull_request:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", architecture: x64, cache: pip, cache-dependency-path: requirements-build.txt }
+      - name: Install dependencies
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force logs | Out-Null
+          python -m pip install -r requirements-build.txt 2>&1 | Tee-Object logs\pip.log
+          choco install libreoffice-fresh innosetup -y --no-progress 2>&1 | Tee-Object logs\choco.log
+          "C:\Program Files (x86)\Inno Setup 6" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+      - name: Version check
+        shell: pwsh
+        run: |
+          $v = (Get-Content VERSION).Trim(); if ($v -ne "2.2.0") { throw "VERSION is $v, expected 2.2.0" }
+          "QM_VERSION=$v" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+      - name: Unit + integration tests (source)
+        shell: pwsh
+        run: |
+          python -W ignore -m unittest discover -s tests -t . -v 2>&1 | Tee-Object logs\unittest.log
+          if ($LASTEXITCODE -ne 0) { throw "tests failed" }
+      - name: Reconciliation on synthetic data (audit figures)
+        shell: pwsh
+        run: |
+          python tools\make_tally_synthetic.py logs\syn --scale 1.0
+          python tools\run_reconciliation.py logs\syn logs\reconciliation_synthetic.md
+          if (-not (Select-String -Path logs\reconciliation_synthetic.md -Pattern "122,021,508.77" -Quiet)) { throw "audit total not reproduced" }
+      - name: Build one-directory app (PyInstaller)
+        shell: pwsh
+        run: |
+          python packaging\make_icon.py
+          pyinstaller packaging\quotemaster.spec --noconfirm --clean 2>&1 | Tee-Object logs\pyinstaller.log
+          if (-not (Test-Path dist\QuoteMaster\QuoteMaster.exe)) { throw "exe missing" }
+      - name: Frozen-app smoke tests (resources, DB migration, DOCX, GUI window)
+        shell: pwsh
+        run: |
+          $env:QUOTEMASTER_HOME = Join-Path $env:RUNNER_TEMP "qm-home-frozen"
+          & dist\QuoteMaster\QuoteMasterCLI.exe --smoke logs\smoke_frozen.txt
+          Get-Content logs\smoke_frozen.txt
+          if ((Get-Content logs\smoke_frozen.txt -Raw) -notmatch "smoke test: OK") { throw "frozen smoke failed" }
+          Start-Process dist\QuoteMaster\QuoteMaster.exe -ArgumentList "--gui-smoke","logs\gui_smoke.txt" -Wait -NoNewWindow
+          Get-Content logs\gui_smoke.txt
+          if ((Get-Content logs\gui_smoke.txt -Raw) -notmatch "GUI_SMOKE_OK") { throw "GUI smoke failed" }
+      - name: Build installer (Inno Setup)
+        shell: pwsh
+        run: |
+          iscc packaging\QuoteMaster.iss 2>&1 | Tee-Object logs\iscc.log
+          $f = "dist-installer\QuoteMaster_Setup_${env:QM_VERSION}_x64.exe"
+          if (-not (Test-Path $f)) { throw "installer missing" }
+          Get-FileHash $f -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $f -Leaf)" } | Set-Content dist-installer\SHA256SUMS.txt
+          Get-Content dist-installer\SHA256SUMS.txt
+      - name: Installer acceptance - clean install, upgrade keeps data, uninstall keeps data
+        shell: pwsh
+        run: |
+          $inst = (Resolve-Path "dist-installer\QuoteMaster_Setup_${env:QM_VERSION}_x64.exe").Path
+          $dir = Join-Path $env:RUNNER_TEMP "qm-install"; $home2 = Join-Path $env:RUNNER_TEMP "qm-home-installed"
+          $env:QUOTEMASTER_HOME = $home2
+          & $inst /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR="$dir" /LOG="logs\install.log" | Out-Null
+          if (-not (Test-Path "$dir\QuoteMaster.exe")) { throw "install failed" }
+          & "$dir\QuoteMasterCLI.exe" --smoke logs\smoke_installed.txt; Get-Content logs\smoke_installed.txt
+          # create business data, then upgrade over the top (same installer = same AppId)
+          & "$dir\QuoteMasterCLI.exe" --db "$home2\quotemaster.db" --migrate
+          $sizeBefore = (Get-Item "$home2\quotemaster.db").Length
+          & $inst /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR="$dir" /LOG="logs\upgrade.log" | Out-Null
+          if (-not (Test-Path "$home2\quotemaster.db")) { throw "upgrade lost the database" }
+          # silent uninstall must NOT delete business data
+          & "$dir\unins000.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART | Out-Null
+          Start-Sleep 3
+          if (Test-Path "$dir\QuoteMaster.exe") { throw "uninstall left the program behind" }
+          if (-not (Test-Path "$home2\quotemaster.db")) { throw "uninstall DELETED business data" }
+          "INSTALL/UPGRADE/UNINSTALL acceptance OK" | Tee-Object logs\acceptance.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: QuoteMaster-${{ env.QM_VERSION }}-windows-x64
+          path: |
+            dist-installer/*.exe
+            dist-installer/SHA256SUMS.txt
+            logs/**
+          retention-days: 90
+      - uses: actions/upload-artifact@v4
+        with:
+          name: QuoteMaster-${{ env.QM_VERSION }}-portable-onedir
+          path: dist/QuoteMaster/**
+          retention-days: 30
