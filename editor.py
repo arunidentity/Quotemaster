@@ -38,7 +38,7 @@ NAV = [("WORK", [("dashboard", "Dashboard", "dashboard", "show_dashboard"), ("im
                  ("backup", "Backup and data", "backup", "data_menu")])]
 ITEM_COLUMNS = (("id", "RFQ", 46, False), ("make", "Make", 130, False), ("catalog", "Cat. No.", 110, False), ("qty", "Qty", 56, False),
                 ("uom", "Unit", 56, False), ("title", "Description", 240, True), ("match", "Identification", 130, False), ("sugg", "Suggested AED", 116, False))
-DROP_ORDER = ("uom", "make", "match")           # hidden first when the table is narrow (the same data is in the line details below)
+DROP_ORDER = ("uom", "make", "match", "id")     # hidden first when the table is narrow (the same data is in the line details below)
 STATUS_TAG = {"VERIFIED": "ok", "PROBABLE": "warn", "SUGGESTION": "warn", "NOT FOUND": "bad", "NO LOCAL DATA": "muted"}
 QUOTE_FIELDS = (("number", "Quotation reference"), ("date", "Quotation date"), ("rfq_ref", "Customer enquiry reference"), ("validity", "Validity"),
                 ("payment", "Payment terms"), ("delivery", "Delivery terms"), ("vat", "VAT %"))
@@ -422,7 +422,7 @@ class Editor:
             return
         base = {k: px(w) for k, _, w, _ in ITEM_COLUMNS}
         shown = [k for k, *_ in ITEM_COLUMNS]
-        need = lambda cols: sum(base[k] for k in cols if k != "title") + px(120)
+        need = lambda cols: sum(base[k] for k in cols if k != "title") + px(110)
         for k in DROP_ORDER:
             if need(shown) <= width - px(6):
                 break

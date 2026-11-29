@@ -635,18 +635,23 @@ class CustomersPage(tk.Frame):
         self.columnconfigure(0, weight=3)
         self.columnconfigure(1, weight=2)
         self.rowconfigure(1, weight=1)
-        tools = tk.Frame(self, bg=c["bg"])
+        self.tools = tools = tk.Frame(self, bg=c["bg"])
         tools.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, px(10)))
-        self.q = W.RoundEntry(tools, outer="bg", width=34, placeholder="Search by name, code, city or contact", icon="search")
+        tools.columnconfigure(0, weight=1)
+        self.tools_left = tk.Frame(tools, bg=c["bg"])
+        self.tools_right = tk.Frame(tools, bg=c["bg"])
+        self.tools_left.grid(row=0, column=0, sticky="w")
+        self.tools_right.grid(row=0, column=1, sticky="e")
+        self.q = W.RoundEntry(self.tools_left, outer="bg", width=34, placeholder="Search by name, code, city or contact", icon="search")
         self.q.pack(side="left")
         self.q.var.trace_add("write", lambda *a: self.refresh())
         self.show_archived = tk.BooleanVar(value=False)
-        W.CheckBox(tools, "Show archived", self.show_archived, command=self.refresh, outer="bg").pack(side="left", padx=px(14))
-        W.RoundButton(tools, "Add customer", "add", kind="success", command=self.add).pack(side="right")
-        W.RoundButton(tools, "Import customers", "import", kind="primary", command=self.import_).pack(side="right", padx=(0, px(8)))
-        self.btn_archive = W.RoundButton(tools, "Archive", "archive", kind="secondary", command=self.archive)
+        W.CheckBox(self.tools_left, "Show archived", self.show_archived, command=self.refresh, outer="bg").pack(side="left", padx=px(14))
+        W.RoundButton(self.tools_right, "Add customer", "add", kind="success", command=self.add).pack(side="right")
+        W.RoundButton(self.tools_right, "Import customers", "import", kind="primary", command=self.import_).pack(side="right", padx=(0, px(8)))
+        self.btn_archive = W.RoundButton(self.tools_right, "Archive", "archive", kind="secondary", command=self.archive)
         self.btn_archive.pack(side="right", padx=(0, px(8)))
-        self.btn_edit = W.RoundButton(tools, "Edit", "edit", kind="secondary", command=self.edit)
+        self.btn_edit = W.RoundButton(self.tools_right, "Edit", "edit", kind="secondary", command=self.edit)
         self.btn_edit.pack(side="right", padx=(0, px(8)))
         left = W.Card(self, radius=12, pad=8)
         left.grid(row=1, column=0, sticky="nsew", padx=(0, px(10)))
@@ -677,16 +682,24 @@ class CustomersPage(tk.Frame):
 
     def _reflow(self, event=None):
         """Narrow pages: Edit / Archive show only their icons (the name appears on hover)."""
-        compact = self.winfo_width() / gui_theme.scale() < 1000
-        if compact != self._compact:
-            self._compact = compact
+        logical = self.winfo_width() / gui_theme.scale()
+        compact, two_rows = logical < 1000, logical < 900
+        if (compact, two_rows) != self._compact:
+            self._compact = (compact, two_rows)
             self.btn_edit.set_icon_only(compact)
             self.btn_archive.set_icon_only(compact)
             self.q.entry.configure(width=22 if compact else 34)
+            if two_rows:                      # search on the first row, buttons on the second
+                self.tools_left.grid_configure(row=0, column=0, columnspan=2, sticky="w")
+                self.tools_right.grid_configure(row=1, column=0, columnspan=2, sticky="e", pady=(px(8), 0))
+            else:
+                self.tools_left.grid_configure(row=0, column=0, columnspan=1, sticky="w")
+                self.tools_right.grid_configure(row=0, column=1, columnspan=1, sticky="e", pady=0)
 
     def restyle(self):
         c = colors()
-        self.configure(bg=c["bg"])
+        for w in (self, self.tools, self.tools_left, self.tools_right):
+            w.configure(bg=c["bg"])
         self.detail.configure(bg=c["surface"], fg=c["text"])
         self.detail_title.configure(bg=c["surface"], fg=c["text"])
         self.count.configure(bg=c["bg"], fg=c["muted"])
