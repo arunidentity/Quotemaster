@@ -289,8 +289,8 @@ class CustomerPicker(tk.Frame):
         self.columnconfigure(1, weight=0, uniform="pk")
         self.cust_block = tk.Frame(self, bg=c[outer])
         self.attn_block = tk.Frame(self, bg=c[outer])
-        self.cust_block.grid(row=0, column=0, sticky="ew")
-        self.attn_block.grid(row=1, column=0, sticky="ew", pady=(px(6), 0))
+        self.cust_block.grid(row=0, column=0, sticky="new")
+        self.attn_block.grid(row=1, column=0, sticky="new", pady=(px(6), 0))
         self.wide = False
         tk.Label(self.cust_block, text="CUSTOMER", bg=c[outer], fg=c["muted"], font=(gui_theme.FONT, 9, "bold"), anchor="w").pack(anchor="w", pady=(0, px(2)))
         self.combo = W.SearchCombo(self.cust_block, self._customers, lambda r: r["name"], self._selected, on_add=self._add_customer, add_label="+ Add New Customer",
