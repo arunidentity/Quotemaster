@@ -637,10 +637,14 @@ class LayoutTests(GuiCase):
         self.root.update()
         ed.responsive()
         self.root.update()
+        # The window can never be larger than the screen (the GitHub Windows machine has a 1024x768 screen), so judge the layout by the
+        # window size actually obtained. Larger sizes are exercised on the Linux display, where the virtual screen is bigger.
+        w, h = self.root.winfo_width(), self.root.winfo_height()
         label = f"{w}x{h}@{int(scale * 100)}%"
         # logical window size seen by the user at this scaling
         logical_w = w / scale
         self.assertEqual(ed.collapsed, logical_w < 1180, label)
+        self.assertGreaterEqual(w, min(800, self.root.winfo_screenwidth() * 0.7), label)         # the window did open at a sensible size
         # the action bar (always pinned) shows every button inside the window
         bar = self.find_buttons(ed)
         for name in ("Export quotation", "Release and approval", "Save job"):
