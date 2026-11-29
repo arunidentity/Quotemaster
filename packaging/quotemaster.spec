@@ -1,8 +1,9 @@
-# PyInstaller spec for QuoteMaster 2.2 - ONE-DIRECTORY build (robust; wrapped by the Inno Setup installer).
+# PyInstaller spec for QuoteMaster 2.3 - ONE-DIRECTORY build (robust; wrapped by the Inno Setup installer).
 # Build (Windows):  pyinstaller packaging\quotemaster.spec --noconfirm --clean
 # Produces dist\QuoteMaster\QuoteMaster.exe (windowed, no console) and QuoteMasterCLI.exe (console, for --smoke/--import etc.)
 from pathlib import Path
-from PyInstaller.utils.hooks import collect_submodules
+import os
+from PyInstaller.utils.hooks import collect_submodules, collect_data_files, collect_dynamic_libs
 
 ROOT = Path(SPECPATH).parent
 VERSION = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
@@ -27,6 +28,12 @@ datas = [
     RES("START HERE.md"),
     RES("VERSION"),
 ]
+# OCR: a minimal Tesseract folder staged by the build (tesseract.exe, its DLLs, English + OSD language data)
+TESS = os.environ.get("QM_TESSERACT_DIR")
+if TESS and Path(TESS, "tesseract.exe").exists():
+    datas.append((TESS, "tesseract"))
+datas += collect_data_files("pypdfium2") + collect_data_files("pypdfium2_raw")
+binaries = collect_dynamic_libs("pypdfium2_raw")
 if (ROOT / "Technosys test.json").exists():          # private historical sample: bundled only when the owner's own build has it
     datas.append(RES("Technosys test.json"))
 
@@ -43,11 +50,11 @@ version_txt.write_text(f"""VSVersionInfo(
     VarFileInfo([VarStruct('Translation', [1033, 1200])])])
 """, encoding="utf-8")
 
-hidden = collect_submodules("qm") + ["editor", "rfq_import", "rfq_review", "gui_newquote", "gui_datacenter", "gui_stockprice", "openpyxl", "openpyxl.cell._writer", "pypdf", "pypdf.errors",
+hidden = collect_submodules("qm") + ["editor", "rfq_import", "rfq_review", "gui_newquote", "gui_datacenter", "gui_stockprice", "gui_theme", "gui_dashboard", "webbrowser", "email", "email.policy", "pypdfium2", "pypdfium2_raw", "openpyxl", "openpyxl.cell._writer", "pypdf", "pypdf.errors",
                                      "tkinter", "tkinter.scrolledtext", "tkinter.simpledialog", "tkinter.filedialog", "tkinter.messagebox", "tkinter.ttk"]
 excludes = ["matplotlib", "numpy", "PIL", "lxml", "docx", "scipy", "pandas", "pytest"]   # test/QA-only tooling is not shipped
 
-a = Analysis([str(ROOT / "quotemaster.py")], pathex=[str(ROOT)], datas=datas, hiddenimports=hidden, excludes=excludes, noarchive=False)
+a = Analysis([str(ROOT / "quotemaster.py")], pathex=[str(ROOT)], datas=datas, binaries=binaries, hiddenimports=hidden, excludes=excludes, noarchive=False)
 pyz = PYZ(a.pure)
 icon = str(ROOT / "packaging" / "quotemaster.ico")
 gui = EXE(pyz, a.scripts, [], exclude_binaries=True, name="QuoteMaster", console=False, icon=icon, version=str(version_txt))

@@ -20,64 +20,306 @@ from qm import workflow as wf
 from tkinter import simpledialog
 from rfq_import import read_file
 from rfq_review import Review
+import gui_theme
+from gui_dashboard import Dashboard
+
+
+NAV = [("WORK", [("dashboard", "Dashboard", "show_dashboard"), ("import", "Import RFQ file", "import_rfq"), ("paste", "Paste e-mail enquiry", "paste_rfq"),
+                 ("workspace", "Quotation workspace", "show_workspace")]),
+       ("CHECK", [("stock", "Stock and prices", "stock_prices"), ("checks", "Review checks", "review"), ("release", "Release and approval", "release"),
+                  ("export", "Export quotation", "export")]),
+       ("DATA", [("datacenter", "Data Center", "data_center"), ("finance", "Finance check", "finance_check"), ("backup", "Backup and data", "data_menu")])]
+ITEM_COLUMNS = (("id", "RFQ", 46, False), ("make", "Make", 140, False), ("catalog", "Cat. No.", 110, False), ("qty", "Qty", 60, False),
+                ("uom", "Unit", 60, False), ("title", "Description", 280, True), ("match", "Identification", 130, False), ("sugg", "Suggested AED", 116, False))
+STATUS_TAG = {"VERIFIED": "ok", "PROBABLE": "warn", "SUGGESTION": "warn", "NOT FOUND": "bad", "NO LOCAL DATA": "muted"}
 
 
 class Editor:
     def __init__(self, root):
         self.root = root
-        root.title("QuoteMaster v%s | MILAB" % paths.version())
-        root.geometry("1080x770")
-        root.minsize(920, 680)
-        root.option_add("*Font", ("Segoe UI", 10))
+        root.title("QuoteMaster %s | MILAB" % paths.version())
+        root.geometry("1280x800")
+        root.minsize(1000, 680)
+        gui_theme.apply(root, gui_theme.load_mode())
         self.job = new_job()
         self.current = None
         self.dirty = False
+        self.page = None
         root.protocol("WM_DELETE_WINDOW", self.close)
-        bar = ttk.Frame(root, padding=10)
-        bar.pack(fill="x")
-        for label, fn in [
-            ("New", self.new), ("Open job", self.open), ("Load Technosys test", self.sample),
-            ("Browse RFQ file", self.import_rfq), ("Paste from email", self.paste_rfq),
-            ("Save job", self.save), ("Review checks", self.review), ("Release status", self.release), ("Stock and prices", self.stock_prices),
-            ("Data Center", self.data_center), ("Finance check", self.finance_check),
-            ("Export quotation", self.export), ("Backup / data", self.data_menu),
-        ]:
-            ttk.Button(bar, text=label, command=fn).pack(side="left", padx=3)
+        root.columnconfigure(1, weight=1)
+        root.rowconfigure(0, weight=1)
+        self.build_sidebar()
+        main = ttk.Frame(root)
+        main.grid(row=0, column=1, sticky="nsew")
+        main.columnconfigure(0, weight=1)
+        main.rowconfigure(1, weight=1)
+        header = ttk.Frame(main, style="Header.TFrame", padding=(24, 14))
+        header.grid(row=0, column=0, sticky="ew")
+        header.columnconfigure(0, weight=1)
+        self.page_title = tk.StringVar(value="Dashboard")
+        self.page_sub = tk.StringVar(value="")
+        ttk.Label(header, textvariable=self.page_title, style="H1.TLabel").grid(row=0, column=0, sticky="w")
+        ttk.Label(header, textvariable=self.page_sub, style="HeaderMuted.TLabel").grid(row=1, column=0, sticky="w")
+        self.state_chip = ttk.Label(header, text="", style="ChipInfo.TLabel")
+        self.state_chip.grid(row=0, column=1, rowspan=2, sticky="e", padx=(8, 0))
+        ttk.Separator(main).grid(row=0, column=0, sticky="sew")
+        content = ttk.Frame(main, padding=(20, 16, 20, 8))
+        content.grid(row=1, column=0, sticky="nsew")
+        content.columnconfigure(0, weight=1)
+        content.rowconfigure(0, weight=1)
         self.status = tk.StringVar()
-        ttk.Label(root, textvariable=self.status, padding=(12, 6)).pack(side="bottom", fill="x")
-        self.tabs = ttk.Notebook(root)
-        self.tabs.pack(fill="both", expand=True, padx=12, pady=(0, 8))
-        meta_tab, self.item_tab, review_tab = [ttk.Frame(self.tabs, padding=12) for _ in range(3)]
-        for tab, label in ((meta_tab, "Quotation details"), (self.item_tab, "Items and technical checks"),
-                           (review_tab, "Quotation review notes")):
+        bar = ttk.Frame(main, style="Header.TFrame", padding=(24, 6))
+        bar.grid(row=2, column=0, sticky="ew")
+        ttk.Label(bar, textvariable=self.status, style="HeaderMuted.TLabel").pack(side="left")
+        ttk.Label(bar, text="Data: %s" % paths.data_dir(), style="HeaderMuted.TLabel").pack(side="right")
+        self.pages = {"dashboard": ttk.Frame(content), "workspace": ttk.Frame(content)}
+        for p in self.pages.values():
+            p.grid(row=0, column=0, sticky="nsew")
+        self.build_workspace(self.pages["workspace"])
+        self.dashboard = Dashboard(self, self.pages["dashboard"])
+        self.load(new_job(), "New quotation")
+        self.show_dashboard()
+
+    # ------------------------------------------------------------------ shell
+    def build_sidebar(self):
+        side = ttk.Frame(self.root, style="Sidebar.TFrame", width=232)
+        side.grid(row=0, column=0, sticky="ns")
+        side.grid_propagate(False)
+        side.pack_propagate(False)
+        top = ttk.Frame(side, style="Sidebar.TFrame", padding=(20, 22, 20, 18))
+        top.pack(fill="x")
+        ttk.Label(top, text="QuoteMaster", style="SidebarTitle.TLabel").pack(anchor="w")
+        ttk.Label(top, text="MILAB sales assistant", style="SidebarMuted.TLabel").pack(anchor="w")
+        ttk.Label(top, text="Version %s" % paths.version(), style="SidebarMuted.TLabel").pack(anchor="w")
+        self.nav = {}
+        for section, items in NAV:
+            ttk.Label(side, text=section, style="SidebarSection.TLabel", padding=(20, 12, 0, 4)).pack(fill="x")
+            for key, label, fn in items:
+                b = ttk.Button(side, text=label, style="Nav.TButton", command=lambda f=fn: getattr(self, f)())
+                b.pack(fill="x")
+                self.nav[key] = b
+        bottom = ttk.Frame(side, style="Sidebar.TFrame", padding=(12, 12))
+        bottom.pack(side="bottom", fill="x")
+        self.theme_btn = ttk.Button(bottom, text="", style="Nav.TButton", command=self.toggle_theme)
+        self.theme_btn.pack(fill="x")
+        self.theme_btn.configure(text="Dark mode" if gui_theme.mode() == "light" else "Light mode")
+
+    def set_nav(self, key):
+        for k, b in self.nav.items():
+            b.configure(style="NavActive.TButton" if k == key else "Nav.TButton")
+
+    def toggle_theme(self):
+        m = "dark" if gui_theme.mode() == "light" else "light"
+        gui_theme.apply(self.root, m)
+        gui_theme.save_mode(m)
+        self.theme_btn.configure(text="Dark mode" if m == "light" else "Light mode")
+        for w in (self.internal, *[x for x in self.fields.values() if isinstance(x, tk.Text)], self.ident_text):
+            gui_theme.restyle_text(w)
+        gui_theme.tag_rows(self.tree)
+        self.dashboard.refresh()
+
+    def show_dashboard(self):
+        self.commit()
+        self.pages["dashboard"].tkraise()
+        self.page = "dashboard"
+        self.set_nav("dashboard")
+        self.page_title.set("Dashboard")
+        self.page_sub.set("Import an enquiry and QuoteMaster extracts, identifies and prepares the lines for your review.")
+        self.state_chip.grid_remove()
+        self.dashboard.refresh()
+
+    def show_workspace(self):
+        self.pages["workspace"].tkraise()
+        self.page = "workspace"
+        self.set_nav("workspace")
+        m = self.job.get("meta", {})
+        self.page_title.set("Quotation workspace")
+        self.page_sub.set("%s  ·  %d line(s)" % (m.get("customer") or "No customer yet", len(self.job.get("items", []))))
+        self.state_chip.grid()
+        self.update_chip()
+
+    def update_chip(self):
+        try:
+            job = migrate_job(self.job)
+            w = job["workflow"]
+            light = traffic(evaluate(job), w["waivers"], w["acks"])
+            st = wf.effective_state(job)
+        except Exception:
+            light, st = "RED", "DRAFT"
+        style = {"GREEN": "ChipOk.TLabel", "AMBER": "ChipWarn.TLabel", "RED": "ChipBad.TLabel"}[light]
+        self.state_chip.configure(text="%s  ·  release check %s" % (st, light), style=style)
+
+    # ------------------------------------------------------------------ workspace
+    def build_workspace(self, page):
+        page.columnconfigure(0, weight=1)
+        page.rowconfigure(1, weight=1)
+        tools = ttk.Frame(page)
+        tools.grid(row=0, column=0, sticky="ew", pady=(0, 10))
+        ttk.Button(tools, text="Identify products", style="Accent.TButton", command=self.identify_products).pack(side="left")
+        ttk.Button(tools, text="Accept suggested prices", command=self.accept_prices).pack(side="left", padx=6)
+        ttk.Button(tools, text="Stock and prices", command=self.stock_prices).pack(side="left")
+        for label, fn in (("Export quotation", self.export), ("Save job", self.save), ("Open job", self.open), ("New", self.new)):
+            ttk.Button(tools, text=label, style="Accent.TButton" if label.startswith("Export") else "TButton", command=fn).pack(side="right", padx=(6, 0))
+        self.tabs = ttk.Notebook(page)
+        self.tabs.grid(row=1, column=0, sticky="nsew")
+        self.item_tab, meta_tab, review_tab = [ttk.Frame(self.tabs, style="Surface.TFrame", padding=14) for _ in range(3)]
+        for tab, label in ((self.item_tab, "Items and identification"), (meta_tab, "Quotation details"), (review_tab, "Quotation review notes")):
             self.tabs.add(tab, text=label)
-        self.meta = self.inputs(meta_tab, META, set(), 2)
-        ttk.Label(meta_tab, text="Prices are in AED. Enter VAT explicitly. Blank prices stay pending.").pack(anchor="w", pady=12)
+        self.meta = self.inputs(meta_tab, META, set(), 3)
+        ttk.Label(meta_tab, text="Prices are in AED. Enter VAT explicitly. Blank prices stay pending.", style="SurfaceMuted.TLabel").pack(anchor="w", pady=12)
         self.test_layout = tk.BooleanVar()
-        ttk.Checkbutton(meta_tab, text="Use historical Technosys page flow", variable=self.test_layout,
+        ttk.Checkbutton(meta_tab, text="Use historical Technosys page flow", variable=self.test_layout, style="Surface.TCheckbutton",
                         command=self.changed).pack(anchor="w")
         self.internal = self.textbox(review_tab, height=13)
         self.internal.pack(fill="both", expand=True)
-        layout = ttk.Panedwindow(self.item_tab, orient="horizontal")
-        layout.pack(fill="both", expand=True)
-        sidebar, edit = ttk.Frame(layout, padding=(0, 0, 6, 0)), ttk.Frame(layout, padding=(6, 0, 0, 0))
-        layout.add(sidebar, weight=1)
-        layout.add(edit, weight=4)
-        self.tree = ttk.Treeview(sidebar, columns=("id", "qty", "title"), show="headings", selectmode="browse", height=15)
-        for col, label, width in (("id", "RFQ", 48), ("qty", "Qty", 64), ("title", "Item", 154)):
-            self.tree.heading(col, text=label)
-            self.tree.column(col, width=width, stretch=col == "title")
-        self.tree.pack(fill="both", expand=True)
+        split = ttk.Panedwindow(self.item_tab, orient="vertical")
+        split.pack(fill="both", expand=True)
+        upper, lower = ttk.Frame(split, style="Surface.TFrame"), ttk.Frame(split, style="Surface.TFrame", padding=(0, 10, 0, 0))
+        split.add(upper, weight=3)
+        split.add(lower, weight=2)
+        upper.columnconfigure(0, weight=1)
+        upper.rowconfigure(0, weight=1)
+        self.tree = ttk.Treeview(upper, columns=[c[0] for c in ITEM_COLUMNS], show="headings", selectmode="browse", height=10)
+        for key, label, width, stretch in ITEM_COLUMNS:
+            self.tree.heading(key, text=label, anchor="w")
+            self.tree.column(key, width=width, minwidth=40, stretch=stretch, anchor="w")
+        ys = ttk.Scrollbar(upper, command=self.tree.yview)
+        self.tree.configure(yscrollcommand=ys.set)
+        self.tree.grid(row=0, column=0, sticky="nsew")
+        ys.grid(row=0, column=1, sticky="ns")
+        gui_theme.tag_rows(self.tree)
         self.tree.bind("<<TreeviewSelect>>", self.select)
-        buttons = ttk.Frame(sidebar)
-        buttons.pack(fill="x", pady=8)
-        ttk.Button(buttons, text="Add item", command=self.add).pack(side="left")
-        ttk.Button(buttons, text="Remove item", command=self.remove).pack(side="left", padx=4)
-        self.fields = self.inputs(edit, FIELDS, MULTI, 2)
-        ttk.Button(edit, text="Read original RFQ line", command=self.source).pack(anchor="w", pady=6)
-        self.load(new_job(), "New quotation")
+        buttons = ttk.Frame(upper, style="Surface.TFrame")
+        buttons.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(8, 0))
+        ttk.Button(buttons, text="Add line", command=self.add).pack(side="left")
+        ttk.Button(buttons, text="Remove line", command=self.remove).pack(side="left", padx=6)
+        ttk.Button(buttons, text="Read original RFQ line", command=self.source).pack(side="left")
+        ttk.Label(buttons, text="Green = verified in your stock or sales · Amber = check · Red = not found locally",
+                  style="SurfaceMuted.TLabel").pack(side="right")
+        detail = ttk.Notebook(lower)
+        detail.pack(fill="both", expand=True)
+        offer, req, ident, rev = [ttk.Frame(detail, style="Surface.TFrame", padding=10) for _ in range(4)]
+        for tab, label in ((offer, "Offer (customer sees)"), (ident, "Identification and price evidence"), (req, "Requested in RFQ"), (rev, "Internal technical review")):
+            detail.add(tab, text=label)
+        self.fields = {}
+        self.fields.update(self.inputs(offer, {k: FIELDS[k] for k in ("title", "make", "catalog", "qty", "uom", "price", "offer_material", "note")}, set(), 4))
+        self.fields.update(self.inputs(offer, {"spec": FIELDS["spec"]}, {"spec"}, 1))
+        self.fields.update(self.inputs(req, {k: FIELDS[k] for k in ("id", "rfq_qty", "rfq_uom", "rfq_material")}, set(), 4))
+        self.fields.update(self.inputs(rev, {"review": FIELDS["review"]}, {"review"}, 1))
+        ib = ttk.Frame(ident, style="Surface.TFrame")
+        ib.pack(fill="x", pady=(0, 6))
+        ttk.Button(ib, text="Use suggested price for this line", command=lambda: self.accept_prices(current_only=True)).pack(side="left")
+        ttk.Button(ib, text="Check manufacturer website", command=self.open_online).pack(side="left", padx=6)
+        ttk.Label(ib, text="Opens your browser; nothing is copied into the quotation automatically.", style="SurfaceMuted.TLabel").pack(side="left", padx=6)
+        self.ident_text = tk.Text(ident, height=7, wrap="word")
+        self.ident_text.pack(fill="both", expand=True)
+        self.ident_text.configure(state="disabled")
+
+    def row_values(self, row):
+        idn = row.get("identification") or {}
+        sug = (row.get("price_suggestion") or {}).get("suggested", "")
+        return (row.get("id", ""), row.get("make", ""), row.get("catalog", ""), row.get("qty", ""), row.get("uom", ""), row.get("title", ""),
+                idn.get("status", ""), sug)
+
+    def row_tags(self, row):
+        st = (row.get("identification") or {}).get("status")
+        return (STATUS_TAG[st],) if st in STATUS_TAG else ()
+
+    def show_identification(self, row):
+        idn = row.get("identification") or {}
+        lines = []
+        if not idn:
+            lines.append("Not identified yet. Click 'Identify products' to check this line against your stock, sales and quotation history.")
+        else:
+            lines.append("%s - %s" % (idn.get("status"), idn.get("label", "")))
+            if idn.get("description"):
+                lines.append("Description on record: %s (%s)" % (idn["description"], idn.get("source", "")))
+            if idn.get("description_source"):
+                lines.append("Line title: " + idn["description_source"])
+            for s in idn.get("suggestions") or []:
+                lines.append("  suggestion: %s  %s  %s" % (s.get("code"), s.get("manufacturer") or "", s.get("description")))
+            p = idn.get("price") or {}
+            if p:
+                lines.append("")
+                lines.append("Suggested unit price: %s AED (needs your approval)" % p["suggested"] if p.get("suggested") else "No price suggestion: enter the price yourself.")
+                lines += ["  " + b for b in p.get("basis", [])]
+        ex = row.get("extraction") or {}
+        if ex:
+            lines += ["", "Extracted from the RFQ with confidence %.0f%% (%s)" % (100 * ex.get("confidence", 0), ex.get("strategy", "")),
+                      "Source: " + ex.get("source", "")] + ["Note: " + n for n in ex.get("notes", [])]
+        self.ident_text.configure(state="normal")
+        self.ident_text.delete("1.0", "end")
+        self.ident_text.insert("1.0", "\n".join(lines))
+        self.ident_text.configure(state="disabled")
+
+    def db(self):
+        from qm import db as qdb
+        conn = qdb.connect(paths.db_path())
+        qdb.migrate(conn)
+        return conn
+
+    def identify_job(self, job):
+        from qm import identify
+        try:
+            summary = identify.auto_identify(job, self.db())
+        except Exception as exc:
+            return "Identification unavailable: %s" % exc
+        return ", ".join("%d %s" % (n, k.lower()) for k, n in sorted(summary.items())) or "no lines"
+
+    def identify_products(self):
+        self.commit()
+        if not self.job["items"]:
+            messagebox.showinfo("Identify products", "Import or add RFQ lines first.")
+            return
+        self.job = migrate_job(self.job)
+        msg = self.identify_job(self.job)
+        self.refill(self.current or 0)
+        self.changed()
+        self.status.set("Identification: " + msg + ". Prices are suggestions until you accept them.")
+        self.update_chip()
+
+    def accept_prices(self, current_only=False):
+        from qm import identify
+        self.commit()
+        rows = None
+        if current_only:
+            if self.current is None:
+                return
+            rows = [self.job["items"][self.current].get("row_id")]
+        pending = [i for i in self.job["items"] if (i.get("price_suggestion") or {}).get("suggested") and not str(i.get("price", "")).strip()
+                   and (rows is None or i.get("row_id") in rows)]
+        if not pending:
+            messagebox.showinfo("Suggested prices", "No line has an open price suggestion. Lines that already have a price are never changed.")
+            return
+        actor = simpledialog.askstring("Accept suggested prices", "%d line(s) will receive the suggested price.\nYour name (recorded in the price log):" % len(pending), parent=self.root)
+        if not actor:
+            return
+        self.job = migrate_job(self.job)
+        done = identify.accept_suggested_prices(self.job, actor.strip(), rows)
+        self.refill(self.current or 0)
+        self.changed()
+        self.status.set("%d suggested price(s) accepted by %s and logged. Approval is still required before release." % (len(done), actor.strip()))
+        self.update_chip()
+
+    def open_online(self):
+        import webbrowser
+        if self.current is None:
+            return
+        self.commit_row()
+        row = self.job["items"][self.current]
+        url = (row.get("identification") or {}).get("online")
+        if not url:
+            from qm import identify
+            url = identify.online_link(row.get("make", ""), row.get("catalog", ""), row.get("title", ""))
+        if url:
+            webbrowser.open(url)
+
+    def sample_rfq(self):
+        f = paths.app_root() / "assets" / "samples" / "Sample RFQ - Gilson and Thermo.docx"
+        self.import_rfq(str(f))
 
     def changed(self, *_):
+
         self.dirty = True
 
     def textbox(self, parent, height):
@@ -86,15 +328,15 @@ class Editor:
         return widget
 
     def inputs(self, parent, labels, multi, cols):
-        frame = ttk.Frame(parent)
+        frame = ttk.Frame(parent, style="Surface.TFrame")
         frame.pack(fill="x")
         widgets = {}
         for i, (key, label) in enumerate(labels.items()):
             row, col = divmod(i, cols)
-            frame.columnconfigure(col, weight=1)
-            field = ttk.Frame(frame, padding=(0, 0, 10, 5))
+            frame.columnconfigure(col, weight=1, uniform="f%d" % id(frame))
+            field = ttk.Frame(frame, padding=(0, 0, 12, 8), style="Surface.TFrame")
             field.grid(row=row, column=col, sticky="new")
-            ttk.Label(field, text=label).pack(anchor="w")
+            ttk.Label(field, text=label, style="SurfaceMuted.TLabel").pack(anchor="w", pady=(0, 2))
             if key in multi:
                 widgets[key] = self.textbox(field, 3)
                 widgets[key].pack(fill="x")
@@ -119,7 +361,7 @@ class Editor:
         if self.current is not None:
             row = self.job["items"][self.current]
             row.update({k: self.get(w) for k, w in self.fields.items()})
-            self.tree.item(str(self.current), values=(row["id"], row["qty"], row["title"]))
+            self.tree.item(str(self.current), values=self.row_values(row), tags=self.row_tags(row))
 
     def commit(self):
         self.commit_row()
@@ -133,12 +375,13 @@ class Editor:
         dirty = self.dirty
         for key, widget in self.fields.items():
             self.put(widget, row.get(key, ""))
+        self.show_identification(row)
         self.dirty = dirty
 
     def refill(self, index=0):
         self.tree.delete(*self.tree.get_children())
         for i, row in enumerate(self.job["items"]):
-            self.tree.insert("", "end", iid=str(i), values=(row.get("id"), row.get("qty"), row.get("title")))
+            self.tree.insert("", "end", iid=str(i), values=self.row_values(row), tags=self.row_tags(row))
         if self.job["items"]:
             self.tree.selection_set(str(index))
             self.tree.see(str(index))
@@ -181,12 +424,14 @@ class Editor:
         if self.replace_ok():
             self.load(new_job(), "New quotation")
             self.tabs.select(0)
+            self.show_workspace()
 
     def open(self):
         path = filedialog.askopenfilename(filetypes=[("QuoteMaster job", "*.json")])
         if path and self.replace_ok():
             try:
                 self.load(read_json(path), Path(path).name)
+                self.show_workspace()
             except (ValueError, OSError, AttributeError) as exc:
                 messagebox.showerror("Could not open job", str(exc))
 
@@ -199,11 +444,11 @@ class Editor:
                 self.load(read_json(HERE / "fixtures" / "synthetic_previous.json"), "Synthetic example quotation (the private Technosys sample is not installed)")
             self.tabs.select(0)
 
-    def import_rfq(self):
-        path = filedialog.askopenfilename(filetypes=[
-            ("RFQ files", ("*.docx", "*.doc", "*.docm", "*.rtf", "*.pdf", "*.txt", "*.csv", "*.tsv")),
-            ("Word files", ("*.docx", "*.doc", "*.docm", "*.rtf")), ("PDF files", "*.pdf"),
-            ("Text files", ("*.txt", "*.csv", "*.tsv")),
+    def import_rfq(self, path=None):
+        path = path or filedialog.askopenfilename(filetypes=[
+            ("RFQ files", ("*.docx", "*.doc", "*.docm", "*.rtf", "*.pdf", "*.xlsx", "*.xlsm", "*.eml", "*.txt", "*.csv", "*.tsv")),
+            ("Word files", ("*.docx", "*.doc", "*.docm", "*.rtf")), ("PDF files", "*.pdf"), ("Excel files", ("*.xlsx", "*.xlsm")),
+            ("E-mail files", "*.eml"), ("Text files", ("*.txt", "*.csv", "*.tsv")),
         ])
         if not path:
             return
@@ -228,9 +473,11 @@ class Editor:
         rfq_text = "\n".join("%s|%s|%s|%s" % (r.get("id"), r.get("title"), r.get("uom"), r.get("qty")) for r in rows)
 
         def created(job):
-            self.load(job, "New quotation from RFQ: %d lines. Choose stock, confirm prices, then export." % len(rows))
+            msg = self.identify_job(job)
+            self.load(job, "New quotation from RFQ: %d lines. Identification: %s. Review the lines, accept or enter prices, then export." % (len(rows), msg))
             self.dirty = True
             self.tabs.select(self.item_tab)
+            self.show_workspace()
             try:
                 parent.destroy()
             except Exception:
@@ -471,12 +718,28 @@ def launch(smoke_out=None):
                     from gui_newquote import NewQuoteDialog
                     from gui_stockprice import StockPrices
                     from qm import newjob
+                    import rfq_import
+                    raw, rows, skipped = rfq_import.read_file(paths.app_root() / "assets" / "samples" / "Sample RFQ - Gilson and Thermo.pdf")
+                    review = Review(root, "smoke", lambda r, p: False, raw, rows, skipped)
                     for win in (DataCenter(root).win,
                                 NewQuoteDialog(root, [{"id": "1", "title": "x", "uom": "pcs", "qty": "1"}], lambda j: None).win,
-                                StockPrices(root, newjob.fresh_job_from_rfq([{"id": "1", "title": "x", "uom": "pcs", "qty": "1"}], "SMOKE"), lambda: None).win):
+                                StockPrices(root, newjob.fresh_job_from_rfq([{"id": "1", "title": "x", "uom": "pcs", "qty": "1"}], "SMOKE"), lambda: None).win,
+                                review.window):
                         win.update()
                         win.destroy()
-                    Path(smoke_out).write_text("GUI_SMOKE_OK\n%s\n" % st, encoding="utf-8")
+                    job = newjob.fresh_job_from_rfq(rows, "SMOKE CUSTOMER")
+                    ident = ed.identify_job(job)
+                    ed.load(job, "smoke")
+                    ed.show_workspace()
+                    root.update()
+                    ed.toggle_theme()
+                    root.update()
+                    ed.toggle_theme()
+                    ed.show_dashboard()
+                    root.update()
+                    if len(ed.tree.get_children()) != 2:
+                        raise RuntimeError("workspace did not show the 2 extracted lines")
+                    Path(smoke_out).write_text("GUI_SMOKE_OK\nextracted %d lines; identification: %s\n%s\n" % (len(rows), ident, st), encoding="utf-8")
                 except Exception as exc:
                     Path(smoke_out).write_text("GUI_SMOKE_FAILED %r\n" % (exc,), encoding="utf-8")
                 finally:

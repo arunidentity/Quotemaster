@@ -82,8 +82,19 @@ def smoke(out):
                 raise RuntimeError(f"{ext}: extracted {g}")
             got.append(ext)
         return "owner enquiry extracted from " + " and ".join(got) + " (2/2 lines, all fields)"
+    def ocr_():
+        import rfq_import
+        from qm import ocr
+        exe = ocr.find_tesseract()
+        if not exe:
+            raise RuntimeError("OCR component (Tesseract) not found")
+        _, rows, _ = rfq_import.read_file(root / "assets" / "samples" / "Sample RFQ - Gilson and Thermo (scanned).pdf")
+        g = [(r["id"], r["rfq_make"], r["rfq_catalog"], r["rfq_qty"], r["rfq_uom"]) for r in rows]
+        if g != [("1", "Gilson", "F171703", "10", "Nos"), ("2", "Thermo Scientific", "368632", "10", "Nos")]:
+            raise RuntimeError(f"scanned sample read as {g}")
+        return "scanned owner enquiry read by OCR (2/2 lines, all fields) using " + exe
     for n, f in (("resources", resources), ("database", database), ("datahub", datahub), ("document", document), ("converters", converters_),
-                 ("rfq_engine", rfq_engine)):
+                 ("rfq_engine", rfq_engine), ("ocr", ocr_)):
         step(n, f)
     text = f"QuoteMaster {paths.version()} smoke test: {'OK' if ok else 'FAILED'}\n" + "\n".join(lines) + "\n"
     if out:

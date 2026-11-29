@@ -165,16 +165,31 @@ class ReaderRobustness(unittest.TestCase):
     def setUp(self):
         home()
 
-    def test_scanned_pdf_is_reported_not_guessed(self):
+    def test_blank_scan_gives_no_lines_and_nothing_invented(self):
         import rfq_import
+        from qm import ocr
         from reportlab.pdfgen import canvas
         p = Path(tempfile.mkdtemp()) / "scan.pdf"
         c = canvas.Canvas(str(p))
         c.rect(50, 50, 100, 100)
         c.save()
-        with self.assertRaises(ValueError) as cm:
-            rfq_import.read_file(p)
-        self.assertIn("scanned", str(cm.exception))
+        if not ocr.available():
+            with self.assertRaises(ValueError) as cm:
+                rfq_import.read_file(p)
+            self.assertIn("scanned", str(cm.exception))
+        else:
+            self.assertEqual(rfq_import.read_file(p)[1], [])
+
+    def test_scanned_owner_enquiry_by_ocr(self):
+        import rfq_import
+        from qm import ocr
+        if not ocr.available():
+            if os.environ.get("CI"):
+                self.fail("OCR (Tesseract) must be available in the Windows build")
+            self.skipTest("Tesseract not installed on this machine")
+        _, rows, _ = rfq_import.read_file(ROOT / "assets" / "samples" / "Sample RFQ - Gilson and Thermo (scanned).pdf")
+        self.assertEqual([(r["id"], r["rfq_make"], r["rfq_catalog"], r["rfq_qty"], r["rfq_uom"]) for r in rows], OWNER)
+        self.assertTrue(all(r["extraction"]["needs_review"] for r in rows))      # OCR lines always need a look
 
     def test_unsupported_formats_explain_what_to_do(self):
         import rfq_import

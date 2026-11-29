@@ -1,6 +1,40 @@
 # QuoteMaster changelog
 
-## 2.2.0 (this release)
+## 2.3.0 (this release)
+**Fixed**
+- RFQ import found no lines in the owner's enquiry `1. Gilson — F171703 — 10 Nos. / 2. Thermo Scientific — 368632 — 10 Nos.` (Word and PDF). The rigid 2.2 templates were replaced by a layout-independent engine. The enquiry is now a mandatory regression in Word, PDF, Word auto-numbering, pasted text and scanned PDF, and the installed app re-checks it in its self-test.
+- Windows data folder creation (`qm/paths.py`): `PureWindowsPath` has no `mkdir()`; the installed 2.2 build would have stopped at start-up without `QUOTEMASTER_HOME`. (Fixed in the 2.2.0 release build as well.)
+
+**Added**
+- `qm/rfq_extract.py` intelligent extraction:
+  - Table headings recognised by synonym, and tables without headings read by column content.
+  - PDF columns kept by position.
+  - Numbered, bulleted and multi-line items, labelled fields, and items written as sentences.
+  - Manufacturer recognition (lab brand dictionary plus manufacturers in your stock list).
+  - Catalogue numbers chosen by scoring.
+  - Confidence and source text per field; nothing is invented.
+- `rfq_import.py` readers: Word (automatic numbering, merged cells, one-cell boxes), PDF (two text modes), Excel .xlsx, CSV/TSV/TXT, e-mail .eml (HTML tables and attachments), images and scanned PDFs (OCR).
+- `qm/ocr.py`: Tesseract OCR bundled (English), used only when a document has no text layer. Every OCR line is marked for review.
+- `qm/identify.py` identification against local stock, invoices and quotations:
+  - Statuses: VERIFIED / PROBABLE / SUGGESTION / NOT FOUND.
+  - Verified stock items are applied with the 2.2 stock logic.
+  - Price suggestions use the 2.2 price-intelligence rules and are accepted only by the operator (logged in the price log and audit chain).
+  - Optional "Check manufacturer website" opens the browser; nothing is copied automatically.
+- Release gates: `PRODUCT_NOT_VERIFIED` and `DESCRIPTION_FROM_CODE` (AMBER) keep a human check before approval.
+- New interface: sidebar navigation, dashboard (current quotation, identification results, local data, recent quotations), redesigned workspace (items table with identification and suggested price, detail tabs), new RFQ review window, light and dark mode (remembered), responsive dashboard cards.
+- 96 synthetic RFQs in three corpora with field-level measurement (`tools/measure_extraction.py`; reports in the build logs).
+- Windows build checks:
+  - Extraction accuracy floors.
+  - Frozen-app self-test of the RFQ engine and OCR.
+  - Real upgrade from the published 2.2.0 installer, checking that the database and saved quotations are kept.
+  - Clean install and uninstall.
+
+**Unchanged**
+- Quotation document format, calculations, database schema (v3), release gates and approval workflow from 2.2, apart from the two new AMBER checks.
+
+**Tests**: 123 (2.2) -> 139.
+
+
 **Fixed**
 - Fresh RFQ now ALWAYS creates a new quotation (`qm/newjob.py`, `gui_newquote.py`). Previously importing RFQ lines replaced only the item list, so the old customer, address, quotation number, subject, supplier, freight, warranty, origin, delivery and per-item data stayed. Leak detector `newjob.find_leaks` is covered by tests on the JSON and the generated Word XML.
 - Short-description UOM ("packs", "boxes") no longer wraps; simple quotations fit one page (original page counts of the reference quotes are unchanged).

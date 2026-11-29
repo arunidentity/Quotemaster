@@ -21,7 +21,8 @@ from quotemaster import HERE, number, parse_rfq
 from qm import rfq_extract
 
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
-SUPPORTED = (".docx", ".docm", ".doc", ".rtf", ".pdf", ".xlsx", ".xlsm", ".txt", ".csv", ".tsv", ".eml")
+SUPPORTED = (".docx", ".docm", ".doc", ".rtf", ".pdf", ".xlsx", ".xlsm", ".txt", ".csv", ".tsv", ".eml", ".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp")
+OCR_NOTE = "read by OCR from a scanned image: check every field against the original"
 # V2.2 names kept for compatibility
 LABELS = {k: set(v.replace(" ", "") for v in rfq_extract.HEADER_SYNONYMS[k2]) for k, k2 in
           (("id", "line"), ("title", "description"), ("uom", "unit"), ("qty", "qty"), ("spec", "spec"))}
@@ -205,8 +206,7 @@ def _pdf_blocks(path):
     except PdfReadError as exc:
         raise ValueError("This PDF could not be read. Try copying the RFQ text from your PDF viewer.") from exc
     if not plain.strip() and not layout.strip():
-        raise ValueError("This PDF is a scanned image with no text layer. Copy the text from your PDF viewer's OCR, "
-                         "or paste the items into Paste enquiry.")
+        raise ScannedDocument(path)
     blocks = [("text", plain.split("\n"))]
     if layout.strip():
         blocks.append(("layout", layout.split("\n")))
@@ -330,6 +330,30 @@ def _blocks_for(path):
     raise ValueError("Choose a Word, PDF, Excel, e-mail (.eml), RTF or text (.txt, .csv, .tsv) file.")
 
 
+class ScannedDocument(Exception):
+    """A PDF without a text layer (or an image): handled by OCR."""
+
+
+def ocr_extract(path):
+    """OCR a scanned PDF / image with two page modes and keep the better extraction. Every field is marked for review."""
+    from qm import ocr
+    best = None
+    texts = ocr.ocr_texts(path)
+    for mode, text in texts:
+        res = rfq_extract.extract(rfq_extract.text_blocks(text), _extra_brands())
+        score = rfq_extract._score(res["items"])
+        if best is None or score > best[0]:
+            best = (score, mode, res, text)
+    _, mode, res, text = best
+    res["strategy"] = mode + " / " + res["strategy"]
+    for it in res["items"]:
+        it["confidence"] = min(it["confidence"], 0.7)
+        it["review"] = True
+        it["notes"].insert(0, OCR_NOTE)
+    rows, skipped = to_rows(res)
+    return "[Text read by OCR - check it against the original]\n\n" + text.strip(), rows, skipped
+
+
 def read_file(path):
     """-> (raw_text_for_preview, review_rows, skipped)."""
     path = Path(path)
@@ -340,7 +364,12 @@ def read_file(path):
         raise ValueError("Old .xls workbooks: open in Excel and 'Save As' .xlsx, then import again.")
     if ext == ".msg":
         raise ValueError("Outlook .msg files: in Outlook use File > Save As > 'Text only' or copy the e-mail text into Paste enquiry.")
-    blocks, raw = _blocks_for(path)
+    if ext in (".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp"):
+        return ocr_extract(path)
+    try:
+        blocks, raw = _blocks_for(path)
+    except ScannedDocument:
+        return ocr_extract(path)
     if ext in (".txt",):
         try:
             legacy = parse_rfq(raw)

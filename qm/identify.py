@@ -156,8 +156,8 @@ def auto_identify(job, db, actor="QuoteMaster (automatic, pending your review)",
         if res["status"] == VERIFIED and cand is not None:
             keep_title = it.get("rfq_title") or ""
             recommend.apply_candidate(job, it["row_id"], cand, actor, recommend.requirement_specs(it)[0])
-            if keep_title:
-                it["title"] = keep_title          # the customer's own wording stays the line title
+            # the customer's own wording stays the line title; otherwise the stock description exactly as recorded
+            it["title"] = keep_title or res["description"] or it.get("title", "")
         elif res["status"] == VERIFIED and res["description"] and not it.get("title"):
             it["title"] = res["description"]
         if not it.get("title"):
