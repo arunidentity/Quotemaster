@@ -6,6 +6,7 @@ UNVERIFIED (the requirement states it, the candidate is silent). A conflict on a
 overridden by a matching catalogue code, an alias or a historical sale."""
 import re
 from decimal import Decimal
+from functools import lru_cache
 
 from . import uom
 
@@ -21,7 +22,12 @@ STOP = {"the", "and", "of", "for", "with", "a", "an", "to", "in", "on", "per", "
 
 
 def tokens(text):
-    s = " " + (text or "") + " "
+    return list(_tokens(text or ""))
+
+
+@lru_cache(maxsize=100_000)          # matching compares the same stock / invoice descriptions for every RFQ line (2.4.1)
+def _tokens(text):
+    s = " " + text + " "
     for rx, rep in _UNIT_FIX:
         s = rx.sub(rep, s)
     s = re.sub(r"[^A-Za-z0-9.µμ]+", " ", s.lower()).replace("µ", "u").replace("μ", "u")
@@ -34,7 +40,7 @@ def tokens(text):
         if len(t) > 3 and t.endswith("s") and not t.endswith("ss") and not t.isdigit() and t not in ("glass", "gps"):
             t = t[:-1]
         out.append(t)
-    return out
+    return tuple(out)
 
 
 def content_tokens(text):

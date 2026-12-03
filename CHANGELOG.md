@@ -1,5 +1,11 @@
 # QuoteMaster changelog
 
+## 2.4.1 - Faster matching
+
+- Product matching remembers how it has already read each stock and invoice description, instead of reading it again for every RFQ line (same results).
+- "Check items again" now shows a progress window, so the app no longer looks frozen while it works.
+- No database change.
+
 ## 2.4.0 - Real-data activation (Customer Master, inventory, sales history, price lists)
 
 - **Customer Master activation** (`qm/activate.py`): the Tally customer list becomes searchable customers in one click (Data Center > Customers). Repeat imports create no duplicates and never overwrite typed values or contacts. A shared TRN, a similar name or a 2027-workbook match is **never merged automatically**: it goes to a review list (keep both / merge, the old name stays as an alias). Aliases, branch, group and website fields; prospects (2027 lead workbook) are kept apart from customers.

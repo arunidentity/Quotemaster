@@ -1,7 +1,7 @@
-; Inno Setup 6.3+ script - QuoteMaster 2.4.0 (per-user install, no administrator rights needed)
+; Inno Setup 6.3+ script - QuoteMaster 2.4.1 (per-user install, no administrator rights needed)
 ; Compile:  iscc packaging\QuoteMaster.iss      (expects dist\QuoteMaster\ from PyInstaller)
 #define AppName "QuoteMaster"
-#define AppVer  "2.4.0"
+#define AppVer  "2.4.1"
 #define DataSub "MILAB\QuoteMaster"
 
 [Setup]

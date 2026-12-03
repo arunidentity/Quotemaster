@@ -737,7 +737,7 @@ class Editor:
             messagebox.showinfo("Identify products", "Import or add RFQ lines first.")
             return
         self.job = migrate_job(self.job)
-        msg = self.identify_job(self.job)
+        msg = W.run_with_progress(self.root, "Checking stock and history…", lambda: self.identify_job(self.job), "Looking at stock, earlier prices and sales")
         self.refill(self.current or 0)
         self.changed()
         self.status.set("Identification: " + msg + ". Prices are suggestions until you accept them.")

@@ -37,7 +37,7 @@ jobs:
       - name: Version check
         shell: pwsh
         run: |
-          $v = (Get-Content VERSION).Trim(); if ($v -ne "2.4.0") { throw "VERSION is $v, expected 2.4.0" }
+          $v = (Get-Content VERSION).Trim(); if ($v -ne "2.4.1") { throw "VERSION is $v, expected 2.4.1" }
           "QM_VERSION=$v" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
       - name: Unit + integration tests (source)
         shell: pwsh
