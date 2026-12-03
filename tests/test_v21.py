@@ -133,7 +133,7 @@ class Packaging(unittest.TestCase):
         names = re.findall(r"RES\(\s*['\"]([^'\"]+)['\"]", spec)
         self.assertGreaterEqual(len(names), 8)
         for n in names:
-            if n == "Technosys test.json":      # optional private sample, bundled only when present
+            if n in ("Technosys test.json", "seed"):      # optional private data, bundled only when present in the build checkout
                 continue
             self.assertTrue((ROOT / n).exists(), n)
 
