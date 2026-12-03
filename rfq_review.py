@@ -18,7 +18,7 @@ FIELDS = (("id", "RFQ line"), ("rfq_make", "Manufacturer"), ("rfq_catalog", "Cat
 
 
 class Review:
-    def __init__(self, parent, title, accept, source="", rows=(), skipped=0, paste=False):
+    def __init__(self, parent, title, accept, source="", rows=(), skipped=0, paste=False, accept_label="Create quotation from these lines"):
         import gui_widgets as W
         from gui_theme import colors, px, font
         self.accept = accept
@@ -35,7 +35,7 @@ class Review:
         self.window.grab_set()
         actions = tk.Frame(self.window, bg=c["bg"])
         actions.pack(side="bottom", fill="x", padx=px(18), pady=px(12))
-        W.RoundButton(actions, "Create quotation from these lines", "check", kind="success", command=self.submit).pack(side="right")
+        W.RoundButton(actions, accept_label, "check", kind="success", command=self.submit).pack(side="right")
         W.RoundButton(actions, "Cancel", kind="secondary", command=self.window.destroy).pack(side="right", padx=(0, px(8)))
         self.status = tk.StringVar()
         tk.Label(actions, textvariable=self.status, bg=c["bg"], fg=c["muted"], font=font("small"), justify="left", anchor="w", wraplength=px(760)).pack(side="left")

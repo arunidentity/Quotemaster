@@ -78,7 +78,36 @@ def startup(db_file=None):
         status.update(ok=False, message=f"Database migration failed and was rolled back: {e}")
     finally:
         c.close()
+    if status["ok"]:
+        status["seed"] = _apply_customer_seed(db_file, existed=not status["created"])
     return status
+
+
+def _apply_customer_seed(db_file, existed):
+    """V2.4: load the bundled MILAB customer master once per seed version (fresh install AND upgrade). Existing customers are never
+    overwritten; the database is backed up first when it already holds data. A failure never prevents the application from starting."""
+    import os
+    from . import seed
+    if os.environ.get("QUOTEMASTER_NO_SEED"):                 # test isolation only
+        return {"applied": False, "disabled": True}
+    c = qdb.connect(db_file)
+    try:
+        st = seed.status(c)
+        if not st["available"] or st["applied"]:
+            return {"applied": False, **st}
+        if existed:
+            c.close()
+            backup_now("auto-preseed", db_file)
+            c = qdb.connect(db_file)
+        res = seed.apply(c)
+        return {"applied": True, **res}
+    except Exception as e:
+        return {"applied": False, "error": str(e)}
+    finally:
+        try:
+            c.close()
+        except Exception:
+            pass
 
 
 def restore(backup_file, db_file=None):

@@ -32,14 +32,23 @@ def compute(job):
             qty = None        # a line we are not quoting may legitimately have no quantity on file
         else:
             qty = parse_decimal(it.get("qty", ""), f"Item {no} quantity", 4, positive=True)
-        price = amount = None
+        price = amount = list_price = disc = None
         if st == "priced":
-            price = parse_decimal(it.get("price", ""), f"Item {no} price", 2)
+            price = list_price = parse_decimal(it.get("price", ""), f"Item {no} price", 2)
+            raw_disc = str(it.get("discount", "") or "").strip().rstrip("%").strip()
+            if raw_disc:                                    # V2.4: optional line discount in percent; the quotation shows the NET unit price
+                disc = parse_decimal(raw_disc, f"Item {no} discount", 2)
+                if disc > 100:
+                    raise ValueError(f"Item {no} discount must be between 0 and 100 percent.")
+                if disc:
+                    price = q2(list_price * (Decimal(100) - disc) / Decimal(100))
+                else:
+                    disc = None
             amount = q2(qty * price)
         elif st == "foc":
             price, amount = Decimal("0.00"), Decimal("0.00")
         lines.append({"row_id": it["row_id"], "id": no, "role": role, "group": it.get("group", ""),
-                      "status": st, "qty": qty, "price": price, "amount": amount, "item": it})
+                      "status": st, "qty": qty, "price": price, "amount": amount, "list_price": list_price, "discount": disc, "item": it})
 
     def block(rows):
         priced = [x for x in rows if x["status"] in ("priced", "foc")]

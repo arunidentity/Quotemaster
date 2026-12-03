@@ -135,6 +135,8 @@ def _row(ln, header_variant, COLS=COLS):
     it, st = ln["item"], ln["status"]
     no = it.get("display_no") or ("ALT" if ln["role"] == "alternative" else ln["id"])
     lines = _lines(it)
+    if ln.get("discount"):
+        lines.append((f"Discount {ln['discount'].normalize():f}% applied to list price AED {fmt(ln['list_price'])}", "plain"))
     price = "FOC" if st == "foc" else fmt(ln["price"]) if ln["price"] is not None else ""
     amount = "" if st == "foc" else fmt(ln["amount"]) if ln["amount"] is not None else ""
     cat = [_p(_run(c, True, NAVY), jc="center") for c in _catalog_lines(it)] or [_p("", jc="center")]

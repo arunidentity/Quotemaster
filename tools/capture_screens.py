@@ -12,7 +12,7 @@ if os.name == "nt":
         import ctypes; ctypes.windll.shcore.SetProcessDpiAwareness(1)
     except Exception:
         pass
-os.environ["QUOTEMASTER_HOME"] = tempfile.mkdtemp()
+os.environ["QUOTEMASTER_HOME"] = tempfile.mkdtemp(); os.environ["QUOTEMASTER_NO_SEED"] = "1"   # screenshots use SYNTHETIC data only
 from qm import db as qdb, importer, paths, customers as C, maintenance
 maintenance.startup()
 c = qdb.connect(paths.db_path()); qdb.migrate(c)
@@ -60,50 +60,57 @@ steps = []
 def run(i=0):
     if i >= len(steps): root.destroy(); return
     steps[i](); root.after(600, lambda: run(i + 1))
-def s_dash(): ed.show_dashboard(); root.update()
-def s_dash_snap(): snap("1_dashboard")
-def s_cust(): ed.show_customers(); ed.customers_page.tree.selection_set(ed.customers_page.tree.get_children()[0]); root.update()
-def s_cust_snap(): snap("2_customers")
-def s_ws():
+def s_home(): ed.show_home(); root.update()
+def s_home_snap(): snap("01_home")
+def s_step1():
     import rfq_import
     from qm import newjob
+    ed.wizard_active = False
+    ed.start_new_quote(); root.update()
+    ed.rfq_page.email_box.text.insert("1.0", "Dear Sir,\nPlease quote:\nGilson F171703 - 10 nos\nThermo 368632 - 20 nos\nDelivery 30 days\nPayment 60 days\nRegards\nDr. Sam\nSynthetic University Lab")
     raw, rows, sk = rfq_import.read_file(ROOT / "tests/rfq_corpus/R001.docx")
-    job = newjob.fresh_job_from_rfq(rows, "", terms={"delivery": "2-3 weeks"})
-    job["meta"].update({"number": "SYN-Q-001", "trn": "SYNTHETIC"})
-    ed.identify_job(job); ed.load(job, "New quotation from RFQ"); ed.show_workspace(); root.update()
-def s_ws_snap(): snap("3_workspace_empty")
+    newjob.append_rows(ed.job, rows, source="file")
+    ed.rfq_page.offer_found({"delivery": "30 days", "payment": "60 days", "concerned": "Dr. Sam"}); ed.rfq_page.refresh(); root.update()
+def s_step1_snap(): snap("02_step1_enter_rfq")
+def s_step2():
+    ed.identify_job(ed.job); ed.job["meta"].update({"trn": "SYNTHETIC"}); ed.goto_step(2, force=True); root.update()
+def s_step2_snap(): snap("03_step2_select_customer")
 def s_pick():
     ed.picker.combo._after_focus_out = lambda: None      # a bare display has no window manager, so focus events would close the popup
     ed.picker.attn._after_focus_out = lambda: None
     ed.picker.combo.focus(); ed.picker.combo.var.set("syn"); ed.picker.combo.open("syn"); root.update()
-def s_pick_snap(): snap("4_customer_dropdown")
+def s_pick_snap(): snap("04_customer_dropdown")
 def s_choose():
     ed.picker.combo.close()
     with __import__("contextlib").closing(__import__("gui_customers").open_db()) as db: row = C.search(db, "synthetic univ")[0]
     ed.picker._selected(row); ed.picker.attn.focus(); ed.picker.attn.open(""); root.update()
-def s_choose_snap(): snap("5_attention_suggestions")
-def s_filled():
-    ed.picker.attn.close(); ed.picker.attn.set("Dr. Jarvis"); ed.picker._attn_typed("Dr. Jarvis"); ed.tree.selection_set("0"); root.update()
-def s_filled_snap(): snap("6_workspace_filled")
+def s_choose_snap(): snap("05_concerned_person_suggestions")
+def s_step3():
+    ed.picker.attn.close(); ed.picker.attn.set("Dr. Sam"); ed.picker._attn_typed("Dr. Sam")
+    for it in ed.job["items"]:
+        it["price"] = "25.00"; it["status"] = "priced"
+    ed.goto_step(3, force=True); ed.tree.selection_set("0"); ed.update_totals(); root.update()
+def s_step3_snap(): snap("06_step3_review_quotation")
+def s_step4(): ed.goto_step(4, force=True); root.update()
+def s_step4_snap(): snap("07_step4_generate_and_save")
+def s_saved(): ed.show_saved(); root.update()
+def s_saved_snap(): snap("08_saved_quotes")
+def s_cust(): ed.show_customers(); ed.customers_page.tree.selection_set(ed.customers_page.tree.get_children()[0]); root.update()
+def s_cust_snap(): snap("09_customers")
+def s_settings(): ed.show_settings(); root.update()
+def s_settings_snap(): snap("10_settings")
 def s_review():
     import rfq_import, rfq_review
     raw, rows, sk = rfq_import.read_file(ROOT / "tests/rfq_corpus/R001.docx")
-    ed.rv = rfq_review.Review(root, "Review RFQ", lambda r, p: False, raw, rows, sk); root.update()
-def s_review_snap(): snap("7_rfq_review")
-def s_newq():
-    ed.rv.window.destroy()
-    import gui_newquote
-    ed.nq = gui_newquote.NewQuoteDialog(root, [{"id": "1", "title": "x", "uom": "Nos", "qty": "1"}], lambda j: None); root.update()
-def s_newq_snap(): snap("8_new_quotation_dialog")
+    ed.rv = rfq_review.Review(root, "Check the items found", lambda r, p: False, raw, rows, sk, accept_label="Add these lines to the quotation"); root.update()
+def s_review_snap(): snap("11_items_found_review")
 def s_dlg():
-    ed.nq.win.destroy()
-    gui_dialogs.showerror  # themed dialog created non-modally for the screenshot
+    ed.rv.window.destroy()
     d = gui_dialogs._Dialog(root, "Customer needed", "Choose the customer (or add a new one) for this quotation.", "error", (("OK", "ok", "primary"),), 0, "ok"); ed.dlg = d
     root.update()
 def s_dlg_snap():
-    snap("9_error_dialog"); ed.dlg.destroy()
-def s_dark_toggle():
-    pass
-steps = [s_dash, s_dash_snap, s_cust, s_cust_snap, s_ws, s_ws_snap, s_pick, s_pick_snap, s_choose, s_choose_snap, s_filled, s_filled_snap, s_review, s_review_snap, s_newq, s_newq_snap, s_dlg, s_dlg_snap]
+    snap("12_message_dialog"); ed.dlg.destroy()
+steps = [s_home, s_home_snap, s_step1, s_step1_snap, s_step2, s_step2_snap, s_pick, s_pick_snap, s_choose, s_choose_snap, s_step3, s_step3_snap, s_step4, s_step4_snap,
+         s_saved, s_saved_snap, s_cust, s_cust_snap, s_settings, s_settings_snap, s_review, s_review_snap, s_dlg, s_dlg_snap]
 root.after(800, run)
 root.mainloop()

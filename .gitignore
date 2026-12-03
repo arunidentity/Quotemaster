@@ -14,3 +14,6 @@ Tally_Excel_Files/
 MILAB_private/
 milab_private/
 *.xlsx.private
+
+# MILAB customer master (confidential): bundled into the installer only from a PRIVATE repository / the owner machine
+seed/customers_seed.json

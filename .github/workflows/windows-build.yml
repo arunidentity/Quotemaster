@@ -11,6 +11,19 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      - name: Privacy guard - the customer master may only be built from a PRIVATE repository
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if (Test-Path seed\customers_seed.json) {
+            $private = gh api "repos/$env:GITHUB_REPOSITORY" --jq ".private"
+            "repository private: $private" 
+            if ($private -ne "true") { throw "seed\customers_seed.json holds confidential customer data and this repository is not private. Build stopped." }
+            $seedCount = python -c "import json;print(json.load(open('seed/customers_seed.json',encoding='utf-8'))['count'])"
+            "QM_SEED_COUNT=$seedCount" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+            "QM_REQUIRE_SEED=1" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          } else { "no customer seed in this checkout (public/synthetic build)" }
       - uses: actions/setup-python@v5
         with: { python-version: "3.12", architecture: x64, cache: pip, cache-dependency-path: requirements-build.txt }
       - name: Install dependencies
@@ -96,6 +109,12 @@ jobs:
           & "$dirA\QuoteMasterCLI.exe" --smoke logs\smoke_installed.txt; $t = Get-Content logs\smoke_installed.txt -Raw
           Check ($t -match "QuoteMaster ${env:QM_VERSION} smoke test: OK") "installed ${env:QM_VERSION} passes its self-test (RFQ engine, OCR, documents)"
           & "$dirA\QuoteMasterCLI.exe" --version | Tee-Object -Append $log
+          if ($env:QM_SEED_COUNT) {
+            $n = (& "$dirA\QuoteMasterCLI.exe" --customer-list | Measure-Object -Line).Lines
+            Check ($n -ge [int]$env:QM_SEED_COUNT) "fresh install already holds the MILAB customer list ($n customers, seed has $env:QM_SEED_COUNT)"
+            $n2 = (& "$dirA\QuoteMasterCLI.exe" --customer-list | Measure-Object -Line).Lines
+            Check ($n2 -eq $n) "starting again does not duplicate customers ($n2)"
+          }
           & "$dirA\unins000.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART | Out-Null; Start-Sleep 3
           # 2) upgrades from earlier published installers, with customers, restart and uninstall + reinstall
           New-Item -ItemType Directory -Force base | Out-Null
@@ -119,9 +138,15 @@ jobs:
             Check (Test-Path "$home2\quotemaster.db") "upgrade kept the database"
             Check ((Get-ChildItem "$home2\backups" -Filter "*premigrate*.db" -ErrorAction SilentlyContinue).Count -ge 1) "an automatic pre-migration backup was taken"
             $ver = & python -c "import sqlite3;c=sqlite3.connect(r'$home2\quotemaster.db');print(c.execute('select max(version) from schema_migrations').fetchone()[0]);print(c.execute(""select count(*) from audit_log where action='keepme'"").fetchone()[0])"
-            Check ($ver[0] -eq "5") "database migrated to the real-data schema (v5)"
+            Check ($ver[0] -eq "6") "database migrated to the V2.4.0 schema (v6)"
             Check ($ver[1] -eq "1") "existing database records were preserved"
             Check ((Get-FileHash "$home2\jobs\SYNTHETIC_saved_in_$v.json").Hash -eq $hashBefore) "upgrade kept saved quotations unchanged"
+            if ($env:QM_SEED_COUNT) {
+              $cnt = (& "$dir\QuoteMasterCLI.exe" --customer-list | Measure-Object -Line).Lines
+              Check ($cnt -ge [int]$env:QM_SEED_COUNT) "upgrade from $v loaded the MILAB customer list ($cnt customers)"
+              & "$dir\QuoteMasterCLI.exe" --init-data | Out-Null
+              Check ((& "$dir\QuoteMasterCLI.exe" --customer-list | Measure-Object -Line).Lines -eq $cnt) "repeating the customer load creates no duplicates"
+            }
             & "$dir\QuoteMasterCLI.exe" --customer-add "SYNTHETIC CUSTOMER ALPHA" --contact "Prof. Konstantin" | Tee-Object -Append $log
             & "$dir\QuoteMasterCLI.exe" --customer-add "SYNTHETIC CUSTOMER BETA" --contact "Dr. Munazza" | Out-Null
             $list = & "$dir\QuoteMasterCLI.exe" --customer-list | Out-String
@@ -211,8 +236,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $tag = "v${env:QM_VERSION}-ci"
-          gh release delete $tag --yes --cleanup-tag 2>$null
-          $notes = "Automated Windows build from commit ${env:GITHUB_SHA} (run ${env:GITHUB_RUN_ID}). Tests, frozen-app self-test, real-window interface tests and silent install / upgrade (from 2.3.1, 2.3.0 and 2.2.0) / uninstall / reinstall checks passed on a GitHub windows-2022 runner. NOT yet validated on the owner's PC. Synthetic data only. Previous release v2.3.1-ci stays available as the fallback."
+          $tag = "v${env:QM_VERSION}-r${env:GITHUB_RUN_NUMBER}-ci"      # a new tag per build: earlier published builds are never deleted
+          $notes = "Automated Windows build from commit ${env:GITHUB_SHA} (run ${env:GITHUB_RUN_ID}). Tests, frozen-app self-test, real-window interface tests and silent install / upgrade (from 2.3.1, 2.3.0 and 2.2.0) / uninstall / reinstall checks passed on a GitHub windows-2022 runner. NOT yet validated on the owner's PC. Synthetic data only. Previous release v2.3.1-ci stays available as the fallback. PRIVATE: this installer contains the MILAB customer list - do not share the download link outside MILAB."
           $files = @("dist-installer\QuoteMaster_Setup_${env:QM_VERSION}_x64.exe", "dist-installer\SHA256SUMS.txt") + (Get-ChildItem release-docs -File | ForEach-Object { $_.FullName })
           gh release create $tag @files --target $env:GITHUB_SHA --prerelease --title "QuoteMaster ${env:QM_VERSION} (automated Windows build)" --notes $notes

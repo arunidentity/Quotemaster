@@ -50,6 +50,8 @@ Name: "{autoprograms}\MILAB QuoteMaster\Uninstall QuoteMaster"; Filename: "{unin
 Name: "{autodesktop}\QuoteMaster"; Filename: "{app}\QuoteMaster.exe"; Tasks: desktopicon
 
 [Run]
+; V2.4.0: prepare the data folder and load the MILAB customer list (never overwrites anything that is already there; backs up first on an upgrade)
+Filename: "{app}\QuoteMasterCLI.exe"; Parameters: "--init-data"; Flags: runhidden waituntilterminated; StatusMsg: "Preparing your customer list..."
 Filename: "{app}\QuoteMaster.exe"; Description: "Start QuoteMaster now"; Flags: nowait postinstall skipifsilent
 
 [Code]

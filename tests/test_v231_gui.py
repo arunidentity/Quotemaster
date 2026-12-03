@@ -542,11 +542,15 @@ class EditorIntegrationTests(GuiCase):
             self.assertEqual(C.counts(c)["active"], 6)
         self.assertEqual(ed2.customers_page.tree.get_children().__len__(), 6)
 
-    def test_dashboard_shows_customer_count(self):
+    def test_home_and_customers_page_show_the_seeded_customers(self):
         self.seed()
         ed = self.editor()
-        ed.show_dashboard()
-        self.assertIn("5", ed.dashboard.vars["c_title"].get())
+        ed.show_home()
+        self.root.update()
+        self.assertEqual(ed.page, "home")
+        ed.show_customers()
+        self.root.update()
+        self.assertEqual(len(ed.customers_page.tree.get_children()), 5)
 
 
 def read_v11_fixture():
@@ -567,7 +571,7 @@ class ThemeTests(GuiCase):
         self.assertNotEqual(self.theme.colors()["bg"], light)
         self.assertEqual(ed.side.cget("bg"), self.theme.colors()["sidebar"])
         self.assertEqual(maintenance.load_settings().get("theme"), "dark")
-        for page in ("show_customers", "show_workspace", "show_dashboard"):
+        for page in ("show_customers", "show_workspace", "show_home", "show_saved", "show_settings"):
             getattr(ed, page)()
             self.root.update()
         ed.toggle_theme()
@@ -633,6 +637,7 @@ class LayoutTests(GuiCase):
             self.seed()
             self._seeded = True
         ed = self.editor(w, h)
+        ed.load(read_v11_fixture(), "layout")
         ed.show_workspace()
         self.root.update()
         ed.responsive()
@@ -647,11 +652,11 @@ class LayoutTests(GuiCase):
         self.assertGreaterEqual(w, min(800, self.root.winfo_screenwidth() * 0.7), label)         # the window did open at a sensible size
         # the action bar (always pinned) shows every button inside the window
         bar = self.find_buttons(ed)
-        for name in ("Export quotation", "Release and approval", "Save job"):
+        for name in ("Cancel", "Save Draft", "Back", "Next"):
             btn = bar[name]
             self.assertTrue(btn.winfo_ismapped(), f"{label}: {name} not shown")
             self.assertTrue(self.inside(btn, self.root), f"{label}: {name} is cut off")
-        # customer + attention controls exist inside the scrolling area and are reachable
+        # step 2: customer + attention controls exist inside the scrolling area and are reachable
         self.assertTrue(ed.picker.combo.winfo_ismapped() and ed.picker.attn.winfo_ismapped(), label)
         self.assertGreaterEqual(ed.picker.combo.winfo_width(), 150 * scale * 0.5, label)
         # sidebar never takes more than a third of the window
@@ -660,21 +665,23 @@ class LayoutTests(GuiCase):
         # when a very high scaling is forced on a small screen (the GitHub Windows machine has a 1024x768 screen); there we only
         # require that nothing breaks and the action bar stays inside.
         supported = logical_w >= 800
-        # the product table never cuts a column in half
-        self.root.update()
-        tree = ed.tree
-        shown = list(tree["displaycolumns"])
-        self.assertIn("title", shown, label)
-        if supported:
-            self.assertLessEqual(sum(tree.column(k, "width") for k in shown), tree.winfo_width() + 2, f"{label}: table columns are clipped")
-            for k in ("catalog", "qty", "sugg"):
-                self.assertIn(k, shown, f"{label}: essential column {k} hidden")
         # hint texts wrap inside their boxes
         ed.picker.attn.set("Dr. New Person")
         ed.picker._attn_typed("Dr. New Person")
         self.root.update()
         ed.picker.update_idletasks()
         self.assertLessEqual(int(float(str(ed.picker.offer_label.cget("wraplength")))), ed.picker.attn_block.winfo_width() + 2, label)
+        # step 3: the product table never cuts a column in half
+        ed.goto_step(3, force=True)
+        ed.responsive()
+        self.root.update()
+        tree = ed.tree
+        shown = list(tree["displaycolumns"])
+        self.assertIn("title", shown, label)
+        if supported:
+            self.assertLessEqual(sum(tree.column(k, "width") for k in shown), tree.winfo_width() + 2, f"{label}: table columns are clipped")
+            for k in ("catalog", "qty", "price", "total"):
+                self.assertIn(k, shown, f"{label}: essential column {k} hidden")
         # the Customers page toolbar fits inside the window
         ed.show_customers()
         self.root.update()
@@ -691,7 +698,7 @@ class LayoutTests(GuiCase):
             if supported:
                 self.assertTrue(self.inside(b, self.root), f"{label}: Customers page button '{b.text}' is cut off")
         # every page can be shown without error
-        for page in ("show_customers", "show_dashboard", "show_workspace"):
+        for page in ("show_customers", "show_home", "show_saved", "show_settings", "show_workspace"):
             getattr(ed, page)()
             self.root.update()
         ed.picker.combo.open("")
@@ -707,7 +714,7 @@ class LayoutTests(GuiCase):
                 if isinstance(ch, W.RoundButton) and ch.text:
                     found[ch.text] = ch
                 walk(ch)
-        walk(ed.pages["workspace"])
+        walk(ed.pages["quote"])
         return found
 
     def test_layout_matrix(self):

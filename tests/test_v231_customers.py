@@ -226,7 +226,7 @@ class Persistence(unittest.TestCase):
         c.commit()
         c.close()
         st = maintenance.startup()                              # the app starts: automatic backup FIRST, then migration to 4
-        self.assertTrue(st["ok"] and st["version"] == 5, st)
+        self.assertTrue(st["ok"] and st["version"] == 6, st)
         self.assertTrue(st["backup"] and Path(st["backup"]).is_file())
         self.assertEqual(sqlite3.connect(st["backup"]).execute("SELECT MAX(version) FROM schema_migrations").fetchone()[0], 3)
         c = qdb.connect(db)
@@ -236,7 +236,7 @@ class Persistence(unittest.TestCase):
         c.close()
         # "restart": brand-new connections and a second start-up
         st = maintenance.startup()
-        self.assertEqual((st["version"], st["backup"]), (5, None))
+        self.assertEqual((st["version"], st["backup"]), (6, None))
         c = qdb.connect(db)
         self.assertEqual(C.search(c, "synthetic")[0]["city"], "Abu Dhabi")
         self.assertEqual([x["name"] for x in C.contacts(c, cid)], ["Prof. Konstantin"])

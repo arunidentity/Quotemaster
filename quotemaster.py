@@ -27,7 +27,7 @@ def smoke(out):
     os.environ["QUOTEMASTER_HOME"] = tmp
     def resources():
         need = ["MILAB Layout.docx", "assets/milab_family_b_base.docx", "migrations/001_core.sql", "migrations/002_learning.sql", "migrations/003_datahub.sql",
-                "Export PDF.ps1", "Read RFQ in Word.ps1", "VERSION", "fixtures/synthetic_previous.json"]
+                "migrations/006_library.sql", "Export PDF.ps1", "Read RFQ in Word.ps1", "VERSION", "fixtures/synthetic_previous.json"]
         miss = [n for n in need if not (root / n).exists()]
         if miss:
             raise RuntimeError("missing bundled resources: %s" % miss)
@@ -35,7 +35,7 @@ def smoke(out):
     def database():
         from qm import maintenance
         st = maintenance.startup()
-        if not st["ok"] or st["version"] != 5:
+        if not st["ok"] or st["version"] != 6:
             raise RuntimeError(str(st))
         b = maintenance.backup_now("smoke")
         if not b or not maintenance.integrity(b)[0]:
@@ -118,8 +118,47 @@ def smoke(out):
         if "SYNTHETIC SMOKE CUSTOMER" not in xml or "Attn: Prof. Konstantin" not in re.sub(r"\s+", " ", xml):
             raise RuntimeError("customer / concerned person missing from the quotation")
         return "customer master (add, duplicate check, search, 2 contacts) and Attn line in the quotation"
-    for n, f in (("resources", resources), ("database", database), ("datahub", datahub), ("document", document), ("converters", converters_),
-                 ("rfq_engine", rfq_engine), ("ocr", ocr_), ("customers", customers_)):
+    def three_formats():
+        import zipfile
+        from qm import exports
+        from qm.schema import migrate_job
+        job = migrate_job(read_json(root / "fixtures" / "synthetic_previous.json"))
+        job["meta"]["number"] = "MIQS00001"
+        res = exports.save_formats(job, Path(tmp) / "three", report_dir=paths.reports_dir())
+        if sorted(res["files"]) != ["docx", "pdf", "xlsx"]:
+            raise RuntimeError("formats written: %s" % sorted(res["files"]))
+        from pypdf import PdfReader
+        text = " ".join(pg.extract_text() or "" for pg in PdfReader(res["files"]["pdf"]).pages)
+        import openpyxl
+        wb = openpyxl.load_workbook(res["files"]["xlsx"])
+        formulas = [c.value for row in wb.active.iter_rows() for c in row if isinstance(c.value, str) and c.value.startswith("=")]
+        xml = zipfile.ZipFile(res["files"]["docx"]).read("word/document.xml").decode("utf-8")
+        if "719.25" not in text or "719.25" not in xml or len(formulas) < 6 or "MIQS00001" not in text:
+            raise RuntimeError("PDF/Word/Excel disagree or are incomplete (formulas=%d)" % len(formulas))
+        return "PDF, Word and Excel written from one record; total 719.25 in PDF and Word; %d working Excel formulas" % len(formulas)
+    def library_():
+        from qm import db as qdb, library
+        from qm.schema import migrate_job
+        c = qdb.connect(paths.db_path())
+        qdb.migrate(c)
+        job = migrate_job(read_json(root / "fixtures" / "synthetic_previous.json"))
+        job["meta"]["number"] = ""
+        library.save_draft(c, job)
+        library.set_baseline(c, "MIQS00099")
+        library.finalize(c, job)
+        if job["meta"]["number"] != "MIQS100" or not library.search(c, "zeta"):
+            raise RuntimeError("library: %s" % job["meta"].get("number"))
+        return "saved-quotation library: draft, MIQS number issued once, search"
+    def seed_():
+        from qm import db as qdb, seed
+        c = qdb.connect(paths.db_path())
+        qdb.migrate(c)
+        st = seed.status(c)
+        if os.environ.get("QM_REQUIRE_SEED") and not st["available"]:
+            raise RuntimeError("customer master is not part of this build: " + st["missing"])
+        return "customer master bundled: %s (%s customers on file)" % (st["available"], st["customers"])
+    for n, f in (("resources", resources), ("database", database), ("datahub", datahub), ("document", document), ("three_formats", three_formats), ("library", library_),
+                 ("seed", seed_), ("converters", converters_), ("rfq_engine", rfq_engine), ("ocr", ocr_), ("customers", customers_)):
         step(n, f)
     text = f"QuoteMaster {paths.version()} smoke test: {'OK' if ok else 'FAILED'}\n" + "\n".join(lines) + "\n"
     if out:
@@ -156,6 +195,9 @@ def main(argv=None):
     ap.add_argument("--contact", metavar="NAME", help="with --customer-add: also add this concerned person")
     ap.add_argument("--customer-list", action="store_true", help="list active customers and their contacts")
     ap.add_argument("--customer-import", type=Path, metavar="FILE", help="preview a CSV/Excel customer list (add --commit to write)")
+    ap.add_argument("--init-data", action="store_true", help="create the data folder, migrate the database and load the bundled customer master (the installer runs this)")
+    ap.add_argument("--generate-all", type=Path, metavar="JOB_JSON", help="write PDF, Word and Excel quotations from a job into --out-dir")
+    ap.add_argument("--out-dir", type=Path, metavar="FOLDER", help="with --generate-all")
     ap.add_argument("--backup", action="store_true", help="back up the database now")
     ap.add_argument("--restore", type=Path, metavar="BACKUP_DB", help="restore a backup (current DB saved first)")
     ap.add_argument("--migrate", action="store_true", help="apply DB migrations (takes a backup first when the DB exists)")
@@ -171,6 +213,21 @@ def main(argv=None):
     if a.gui_smoke:
         from editor import launch
         launch(smoke_out=a.gui_smoke)
+        return 0
+    if a.init_data:
+        from qm import db as qdb, maintenance, seed
+        st = maintenance.startup(a.db)
+        if not st["ok"]:
+            print("FATAL:", st["message"]); return 2
+        c = qdb.connect(a.db)
+        print("database schema", st["version"], "| seed:", st.get("seed"), "| customers:", seed.status(c)["customers"])
+        return 0
+    if a.generate_all:
+        from qm import exports
+        from qm.schema import migrate_job
+        if not a.out_dir:
+            ap.error("--out-dir is required")
+        print(json.dumps(exports.save_formats(migrate_job(read_json(a.generate_all)), a.out_dir), indent=1))
         return 0
     if a.backup or a.restore:
         from qm import maintenance
