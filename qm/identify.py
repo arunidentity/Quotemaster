@@ -65,7 +65,8 @@ def identify(db, row, customer=None, today=None, policy=None):
         return out
     item = probe_item(row)
     rec = recommend.recommend(db, item, today=today)
-    exact = [c for c in rec["candidates"] + rec["noncompliant"] if c["exact"] and any(b.startswith("exact") for b in c["basis"])]
+    exact = [c for c in rec["candidates"] if c["exact"] and any(b.startswith("exact") for b in c["basis"])]
+    conflict = [c for c in rec["noncompliant"] if c["exact"] and any(b.startswith("exact") for b in c["basis"])]
     alias = [c for c in rec["candidates"] if c["exact"] and not any(b.startswith("exact") for b in c["basis"])]
     chosen = None
     if exact:
@@ -77,6 +78,9 @@ def identify(db, row, customer=None, today=None, policy=None):
             out.update(status=VERIFIED, label="Verified in stock: exact catalogue number" + ("" if same else " (manufacturer not stated on one side)") + f" - {c['qty_text']}")
         out.update(description=c["description"], manufacturer=c.get("manufacturer") or "", source=f"stock snapshot {rec['snapshot']['asof'] if rec.get('snapshot') else ''}".strip())
         chosen = c
+    elif conflict:
+        out.update(status=PROBABLE, label="Exact catalogue number has conflicting specifications; the stock item was not applied.",
+                   suggestions=[{"code": c["code"], "description": c["description"], "why": c["label"]} for c in conflict])
     elif alias:
         c = alias[0]
         out.update(status=PROBABLE, label="Approved equivalent / learned alias in stock: " + "; ".join(c["basis"]), description=c["description"],

@@ -17,3 +17,6 @@ milab_private/
 
 # MILAB customer master (confidential): bundled into the installer only from a PRIVATE repository / the owner machine
 seed/customers_seed.json
+
+# Private starter pack, built locally
+MILAB-QuoteMaster-Data.zip

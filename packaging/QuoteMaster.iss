@@ -1,7 +1,7 @@
-; Inno Setup 6.3+ script - QuoteMaster 2.4.1 (per-user install, no administrator rights needed)
+; Inno Setup 6.3+ script - QuoteMaster 2.4.2 (per-user install, no administrator rights needed)
 ; Compile:  iscc packaging\QuoteMaster.iss      (expects dist\QuoteMaster\ from PyInstaller)
 #define AppName "QuoteMaster"
-#define AppVer  "2.4.1"
+#define AppVer  "2.4.2"
 #define DataSub "MILAB\QuoteMaster"
 
 [Setup]
@@ -62,7 +62,7 @@ end;
 
 // Upgrade safety: copy any existing database aside BEFORE new files are installed (the app also backs up before migrating).
 procedure CurStepChanged(CurStep: TSetupStep);
-var Db, Dest: String;
+var Db, Dest, Pack: String; Code: Integer;
 begin
   if CurStep = ssInstall then
   begin
@@ -73,6 +73,20 @@ begin
       Dest := DataDir() + '\backups\quotemaster-' + GetDateTimeString('yyyymmdd-hhnnss', '-', ':') + '-pre-upgrade.db';
       if not FileCopy(Db, Dest, False) then
         Log('Could not copy database before upgrade: ' + Db);
+    end;
+  end;
+  if CurStep = ssPostInstall then
+  begin
+    Pack := ExpandConstant('{src}\MILAB-QuoteMaster-Data.zip');
+    if FileExists(Pack) then
+    begin
+      WizardForm.StatusLabel.Caption := 'Loading your MILAB customers and dated stock...';
+      if (not Exec(ExpandConstant('{app}\QuoteMasterCLI.exe'),
+                   '--install-milab-pack ' + AddQuotes(Pack), '', SW_HIDE, ewWaitUntilTerminated, Code)) or (Code <> 0) then
+      begin
+        Log('MILAB Data Pack import failed');
+        RaiseException('QuoteMaster files were installed, but the MILAB data pack could not be fully loaded. Keep your existing database and contact support.');
+      end;
     end;
   end;
 end;

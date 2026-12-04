@@ -44,3 +44,11 @@ Blank unit prices stay blank and keep totals pending. Enter 0 for a confirmed ze
 
 Keep **MILAB Layout.docx** beside the generator. It contains the approved Technosys letterhead, styles, logos, schedule, commercial tables and page numbering. Select **Load Technosys test** to reproduce MIQS62754/26/AV. For a new quote, select **New**. The sample contains historical customer and commercial data.
 
+
+## Start a quote from MILAB stock
+
+For the preloaded Windows setup, keep the private **MILAB-QuoteMaster-Data.zip** beside the installer without extracting it. Run the installer normally. Existing customer edits and newer stock snapshots are kept. The pack is not part of the public installer.
+
+1. Select **New Quote**, then **Search MILAB stock**. Type a catalogue number or words from the description, then press Enter to use the selected row.
+2. Confirm the quantity, unit and optionally enter your selling price. The stock quantity on the search screen is from the date shown, not a delivery promise.
+3. Select the customer, check the attention name and terms, then review and save the PDF or Word quote. Only a valid final quote receives a new MIQS number. Use the last real MIQS number when initialising a new production installation; do not use demonstration numbers in live work.

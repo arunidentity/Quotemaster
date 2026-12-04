@@ -1,5 +1,11 @@
 # QuoteMaster changelog
 
+## 2.4.2 - Fast stock entry and private MILAB data pack
+
+- Search stock by catalogue number or description directly from Enter RFQ; confirm quantity, unit and optional offer price in one dialog.
+- The Windows installer loads a local MILAB data pack when it is beside the installer. Customers are not overwritten and older stock never displaces a newer snapshot. No customer or stock files are stored in this repository.
+- Exact catalogue matches with specification conflicts are no longer applied automatically.
+
 ## 2.4.1 - Faster matching
 
 - Product matching remembers how it has already read each stock and invoice description, instead of reading it again for every RFQ line (same results).

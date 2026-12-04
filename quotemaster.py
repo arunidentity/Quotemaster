@@ -195,6 +195,7 @@ def main(argv=None):
     ap.add_argument("--contact", metavar="NAME", help="with --customer-add: also add this concerned person")
     ap.add_argument("--customer-list", action="store_true", help="list active customers and their contacts")
     ap.add_argument("--customer-import", type=Path, metavar="FILE", help="preview a CSV/Excel customer list (add --commit to write)")
+    ap.add_argument("--install-milab-pack", type=Path, metavar="PACK", help="install the private MILAB customer and stock pack locally")
     ap.add_argument("--init-data", action="store_true", help="create the data folder, migrate the database and load the bundled customer master (the installer runs this)")
     ap.add_argument("--generate-all", type=Path, metavar="JOB_JSON", help="write PDF, Word and Excel quotations from a job into --out-dir")
     ap.add_argument("--out-dir", type=Path, metavar="FOLDER", help="with --generate-all")
@@ -214,6 +215,17 @@ def main(argv=None):
         from editor import launch
         launch(smoke_out=a.gui_smoke)
         return 0
+    if a.install_milab_pack:
+        from qm import maintenance, starter
+        st = maintenance.startup(a.db)
+        try:
+            if not st["ok"]:
+                raise ValueError(st["message"])
+            print(json.dumps(starter.install(a.install_milab_pack, a.db)))
+            return 0
+        except Exception as exc:
+            print(f"Could not load the MILAB data pack: {exc}", file=sys.stderr)
+            return 2
     if a.init_data:
         from qm import db as qdb, maintenance, seed
         st = maintenance.startup(a.db)

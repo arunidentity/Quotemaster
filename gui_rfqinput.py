@@ -6,6 +6,7 @@ Every method adds lines to the same quotation (`ed.job["items"]`). The original 
 e-mail (delivery, payment, validity, RFQ reference, concerned person) are only OFFERED - the user presses a button to use them."""
 import tkinter as tk
 from pathlib import Path
+from decimal import Decimal, InvalidOperation
 from subprocess import TimeoutExpired
 from tkinter import filedialog, messagebox, ttk
 from xml.etree.ElementTree import ParseError
@@ -28,10 +29,10 @@ def _cap(parent, text, bg="surface"):
 class LineDialog(tk.Toplevel):
     """Add or correct one item (plain language labels)."""
 
-    def __init__(self, parent, item, on_ok):
+    def __init__(self, parent, item, on_ok, stock_pick=False):
         super().__init__(parent)
         c = colors()
-        self.on_ok, self.item = on_ok, item
+        self.on_ok, self.item, self.stock_pick = on_ok, item, stock_pick
         self.title("Item details")
         self.configure(bg=c["bg"])
         self.transient(parent.winfo_toplevel())
@@ -39,7 +40,10 @@ class LineDialog(tk.Toplevel):
         card = W.Card(self, radius=12, pad=16)
         card.pack(fill="both", expand=True, padx=px(14), pady=px(14))
         self.f = {}
-        for key, label, wide in (("make", "Make (brand)", 0), ("catalog", "Catalogue number", 0), ("title", "Description", 1), ("qty", "Quantity", 0), ("uom", "Unit (for example pcs, box, pack)", 0)):
+        fields = [("make", "Make (brand)"), ("catalog", "Catalogue number"), ("title", "Description"), ("qty", "Quantity"), ("uom", "Unit (for example pcs, box, pack)")]
+        if stock_pick:
+            fields.append(("price", "Your unit selling price in AED (optional)"))
+        for key, label in fields:
             _cap(card.body, label.upper()).pack(anchor="w", pady=(px(6), px(2)))
             e = W.RoundEntry(card.body, width=46)
             e.pack(fill="x")
@@ -50,7 +54,8 @@ class LineDialog(tk.Toplevel):
         W.RoundButton(bar, "Save item", "check", kind="success", outer="surface", command=self._ok).pack(side="right")
         W.RoundButton(bar, "Cancel", kind="secondary", outer="surface", command=self.destroy).pack(side="right", padx=(0, px(8)))
         self.bind("<Escape>", lambda e: self.destroy())
-        self.f["title"].focus_set()
+        self.f["qty" if stock_pick else "title"].focus_set()
+        self.bind("<Return>", lambda e: self._ok())
 
     def _ok(self):
         v = {k: w.get().strip() for k, w in self.f.items()}
@@ -61,13 +66,97 @@ class LineDialog(tk.Toplevel):
             messagebox.showerror("Quantity needed", "Type the quantity the customer asked for.", parent=self)
             return
         try:
-            if float(v["qty"].replace(",", "")) <= 0:
+            q = Decimal(v["qty"].replace(",", ""))
+            if not q.is_finite() or q <= 0:
                 raise ValueError
-        except ValueError:
+        except (ValueError, InvalidOperation):
             messagebox.showerror("Quantity", "The quantity must be a number above zero, for example 10.", parent=self)
             return
+        if self.stock_pick and not v["uom"]:
+            messagebox.showerror("Unit needed", "The stock export may not specify a unit. Enter the actual unit you intend to quote.", parent=self)
+            return
+        if v.get("price"):
+            try:
+                price = Decimal(v["price"].replace(",", ""))
+                if not price.is_finite() or price <= 0:
+                    raise ValueError
+            except (ValueError, InvalidOperation):
+                messagebox.showerror("Price", "Enter a positive AED selling price, or leave it blank to price later.", parent=self)
+                return
         self.on_ok(v)
         self.destroy()
+
+
+class StockPicker(tk.Toplevel):
+    """Keyboard-friendly stock lookup; book stock never becomes an ex-stock promise."""
+    def __init__(self, parent, db_context, on_pick):
+        super().__init__(parent)
+        self.title("Find an item in MILAB stock")
+        self.geometry("820x390")
+        self.transient(parent)
+        self.grab_set()
+        self.db_context, self.on_pick, self.rows, self.pending = db_context, on_pick, [], None
+        self.protocol("WM_DELETE_WINDOW", self.close)
+        self.query = tk.StringVar()
+        field = ttk.Entry(self, textvariable=self.query)
+        field.pack(fill="x", padx=12, pady=(12, 4))
+        self.note = tk.StringVar(value="Type a catalogue number or at least two letters from the description.")
+        ttk.Label(self, textvariable=self.note, wraplength=780).pack(fill="x", padx=12)
+        self.tree = ttk.Treeview(self, columns=("code", "desc", "qty"), show="headings", selectmode="browse")
+        for col, title, width in (("code", "Catalogue no.", 135), ("desc", "Description", 520), ("qty", "Book qty", 85)):
+            self.tree.heading(col, text=title)
+            self.tree.column(col, width=width, stretch=col == "desc")
+        self.tree.pack(expand=True, fill="both", padx=12, pady=8)
+        ttk.Button(self, text="Use selected item", command=self.pick).pack(anchor="e", padx=12, pady=(0, 12))
+        self.query.trace_add("write", self.queue)
+        field.bind("<Down>", lambda e: self.tree.focus_set())
+        self.bind("<Escape>", lambda e: self.close())
+        self.bind("<Return>", lambda e: self.pick())
+        self.tree.bind("<Double-1>", lambda e: self.pick() if self.tree.identify_row(e.y) else None)
+        field.focus_set()
+
+    def queue(self, *_):
+        if self.pending:
+            self.after_cancel(self.pending)
+        self.pending = self.after(110, self.search)
+
+    def search(self):
+        from qm.starter import search_stock
+        if self.pending:
+            self.after_cancel(self.pending)
+            self.pending = None
+        self.tree.delete(*self.tree.get_children())
+        self.rows = []
+        try:
+            with self.db_context() as db:
+                stamp, self.rows = search_stock(db, self.query.get())
+        except Exception:
+            self.note.set("Stock could not be opened. You can still enter the item manually.")
+            return
+        if stamp:
+            self.note.set(f"Book stock as of {stamp}. Check current stock and reservations before promising delivery. {len(self.rows)} result(s).")
+        else:
+            self.note.set("No dated stock imported. You can still enter the item manually.")
+        for i, r in enumerate(self.rows):
+            self.tree.insert("", "end", iid=str(i), values=(r["sku"] or "", r["description"], r["qty_on_hand"] or ""))
+        if self.rows:
+            self.tree.selection_set("0")
+            self.tree.focus("0")
+
+    def close(self):
+        if self.pending:
+            self.after_cancel(self.pending)
+            self.pending = None
+        self.destroy()
+
+    def pick(self):
+        if self.pending:
+            self.search()
+        sel = self.tree.selection()
+        if sel:
+            row = self.rows[int(sel[0])]
+            self.close()
+            self.on_pick(row)
 
 
 class RfqInputPage(tk.Frame):
@@ -105,6 +194,7 @@ class RfqInputPage(tk.Frame):
         row = tk.Frame(t.body, bg=c["surface"])
         row.pack(fill="x", pady=(px(8), 0))
         W.RoundButton(row, "Add these items", "add", kind="primary", outer="surface", command=self.read_typed).pack(side="right")
+        W.RoundButton(row, "Search MILAB stock", "search", kind="success", outer="surface", command=self.add_stock).pack(side="left")
         W.RoundButton(row, "Add one item by hand", "add", kind="secondary", outer="surface", command=self.add_line).pack(side="right", padx=(0, px(8)))
         # ---- found details
         self.found_card = W.Card(body, radius=12, pad=12)
@@ -173,13 +263,24 @@ class RfqInputPage(tk.Frame):
         self.ed.changed()
         self.refresh()
 
+    def add_stock(self):
+        def pick(row):
+            entry = {"catalog": row["sku"], "make": row["manufacturer"], "title": row["description"], "uom": row["uom"]}
+            LineDialog(self.ed.root, entry, lambda v: self.add_offer_line(v, "MILAB stock lookup"), stock_pick=True)
+        StockPicker(self.ed.root, self.ed.library_db, pick)
+
+    def add_offer_line(self, v, source):
+        from qm.workflow import record_price_edit
+        row = {"title": v["title"], "uom": v["uom"] or "EA", "qty": v["qty"], "rfq_uom": v["uom"], "rfq_qty": v["qty"],
+               "rfq_title": v["title"], "rfq_make": v["make"], "rfq_catalog": v["catalog"]}
+        it = newjob.append_rows(self.ed.job, [row], source=source)[0]
+        if v.get("price"):
+            record_price_edit(self.ed.job, it["row_id"], v["price"], "operator", "Unit selling price entered in quote")
+            newjob.sync_price_status(it)
+        self._touch()
+
     def add_line(self):
-        def ok(v):
-            row = {"id": str(len(self.items) + 1), "title": v["title"], "uom": v["uom"] or "EA", "qty": v["qty"], "rfq_uom": v["uom"], "rfq_qty": v["qty"],
-                   "rfq_title": v["title"], "rfq_make": v["make"], "rfq_catalog": v["catalog"], "rfq_spec": "", "rfq_material": ""}
-            newjob.append_rows(self.ed.job, [row], source="typed")
-            self._touch()
-        LineDialog(self.ed.root, {}, ok)
+        LineDialog(self.ed.root, {}, lambda v: self.add_offer_line(v, "typed"))
 
     def edit_line(self):
         i = self._sel()

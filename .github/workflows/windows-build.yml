@@ -1,6 +1,6 @@
 name: QuoteMaster Windows build and test
 on:
-  push: { branches: [main, "claude/**"], tags: ["v*"] }
+  push: { branches: [main, "claude/**", "jarvis/**"], tags: ["v*"] }
   pull_request:
   workflow_dispatch:
 permissions:
@@ -37,7 +37,7 @@ jobs:
       - name: Version check
         shell: pwsh
         run: |
-          $v = (Get-Content VERSION).Trim(); if ($v -ne "2.4.1") { throw "VERSION is $v, expected 2.4.1" }
+          $v = (Get-Content VERSION).Trim(); if ($v -ne "2.4.2") { throw "VERSION is $v, expected 2.4.2" }
           "QM_VERSION=$v" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
       - name: Unit + integration tests (source)
         shell: pwsh
@@ -231,7 +231,7 @@ jobs:
           if ($shots.Count) { Compress-Archive -Path $shots.FullName -DestinationPath release-docs\Interface_screenshots_${env:QM_VERSION}.zip -Force }
           Get-ChildItem release-docs | Select-Object Name, Length
       - name: Publish installer and reports as pre-release (direct download link)
-        if: success() && github.event_name != 'pull_request'
+        if: success() && github.event_name != 'pull_request' && !startsWith(github.ref, 'refs/heads/jarvis/')
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
