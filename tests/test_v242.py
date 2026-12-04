@@ -1,5 +1,6 @@
 """Fast stock entry and the private local data pack. All fixtures are synthetic."""
 import csv
+from contextlib import closing
 import hashlib
 import io
 import json
@@ -35,7 +36,7 @@ class FastStockTests(unittest.TestCase):
             self.assertEqual(result["customers_added"], 1)
             self.assertEqual(result["stock_rows_added"], 2)
             self.assertEqual(starter.install(pack, path)["stock_rows_added"], 0)
-            with db.connect(path) as c:
+            with closing(db.connect(path)) as c, c:
                 stamp, rows = starter.search_stock(c, "f-123")
                 self.assertEqual(stamp, starter.DATE)
                 self.assertEqual(rows[0]["sku"], "F-123")
@@ -44,7 +45,7 @@ class FastStockTests(unittest.TestCase):
                 self.assertEqual(c.execute("SELECT COUNT(*) FROM stock_items WHERE atp IS NOT NULL").fetchone()[0], 0)
                 c.execute("UPDATE import_batches SET snapshot_asof='2026-12-01' WHERE kind='stock'")
             self.assertEqual(starter.install(pack, path)["stock_rows_added"], 0)
-            with db.connect(path) as c:
+            with closing(db.connect(path)) as c, c:
                 self.assertEqual(starter.search_stock(c, "F-123")[0], "2026-12-01")
                 self.assertEqual(c.execute("SELECT COUNT(*) FROM customers").fetchone()[0], 1)
 
