@@ -1,5 +1,21 @@
 # QuoteMaster changelog
 
+## 2.4.3 - Offline Opportunity Radar (development)
+**Added**
+- A local Radar view for customer reactivation, dropped customer-product history, exact-code stock selling signals and open-PO follow-up.
+- Uses committed QuoteMaster imports only: invoice lines, customer master/approved aliases, dated physical stock and inventory movement, supplier quotes, manufacturer price lists and open POs.
+- Keeps follow-up status, owner and notes in the local SQLite database with an event trail and audit-log entry.
+- A selected customer/product signal opens a saved quotation draft with source-backed customer/product details, an empty quantity and no price or MIQS number. The operator confirms current customer/contact, unit, stock and price.
+- Local filtered CSV export and pagination. No customer communication or network access is initiated.
+
+**Controls**
+- Historical invoiced value is labelled past evidence, never an opportunity forecast.
+- Customer identity uses exact customer master names and approved aliases only. Product-to-stock joins require an exact catalogue number or a unique approved crosswalk. Ambiguous stock codes are omitted.
+- Stock is shown as dated physical closing quantity; unknown reservations remain unknown. Open POs are follow-up records, never stock availability or sales. Price records remain source-labelled cost evidence, with undated/expired records flagged.
+- Additive database migration 007 creates review and review-event tables; existing customer, quotation, stock and history records are untouched. Private source data is not added to the public repository.
+
+**Validation**: development implementation; full test and Windows installer results are recorded in `docs/RELEASE_STATUS.md` after CI.
+
 ## 2.4.2 - Fast stock entry and private MILAB data pack
 
 - Search stock by catalogue number or description directly from Enter RFQ; confirm quantity, unit and optional offer price in one dialog.

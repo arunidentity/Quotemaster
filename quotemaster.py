@@ -27,7 +27,7 @@ def smoke(out):
     os.environ["QUOTEMASTER_HOME"] = tmp
     def resources():
         need = ["MILAB Layout.docx", "assets/milab_family_b_base.docx", "migrations/001_core.sql", "migrations/002_learning.sql", "migrations/003_datahub.sql",
-                "migrations/006_library.sql", "Export PDF.ps1", "Read RFQ in Word.ps1", "VERSION", "fixtures/synthetic_previous.json"]
+                "migrations/006_library.sql", "migrations/007_opportunities.sql", "Export PDF.ps1", "Read RFQ in Word.ps1", "VERSION", "fixtures/synthetic_previous.json"]
         miss = [n for n in need if not (root / n).exists()]
         if miss:
             raise RuntimeError("missing bundled resources: %s" % miss)
@@ -35,7 +35,7 @@ def smoke(out):
     def database():
         from qm import maintenance
         st = maintenance.startup()
-        if not st["ok"] or st["version"] != 6:
+        if not st["ok"] or st["version"] != 7:
             raise RuntimeError(str(st))
         b = maintenance.backup_now("smoke")
         if not b or not maintenance.integrity(b)[0]:

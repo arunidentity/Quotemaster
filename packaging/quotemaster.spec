@@ -54,7 +54,7 @@ version_txt.write_text(f"""VSVersionInfo(
     VarFileInfo([VarStruct('Translation', [1033, 1200])])])
 """, encoding="utf-8")
 
-hidden = collect_submodules("qm") + ["editor", "rfq_import", "rfq_review", "gui_newquote", "gui_datacenter", "gui_stockprice", "gui_theme", "gui_dashboard", "gui_home", "gui_rfqinput", "gui_generate", "gui_saved", "gui_settings", "gui_widgets", "gui_icons", "gui_dialogs", "gui_customers", "gui_activation", "gui_history", "tkinter.font", "webbrowser", "email", "email.policy", "pypdfium2", "pypdfium2_raw", "openpyxl", "openpyxl.cell._writer", "pypdf", "pypdf.errors", "reportlab", "reportlab.pdfbase._fontdata", "reportlab.graphics.barcode", "PIL.Image", "PIL.JpegImagePlugin", "PIL.PngImagePlugin",
+hidden = collect_submodules("qm") + ["editor", "rfq_import", "rfq_review", "gui_newquote", "gui_datacenter", "gui_stockprice", "gui_opportunities", "gui_theme", "gui_dashboard", "gui_home", "gui_rfqinput", "gui_generate", "gui_saved", "gui_settings", "gui_widgets", "gui_icons", "gui_dialogs", "gui_customers", "gui_activation", "gui_history", "tkinter.font", "webbrowser", "email", "email.policy", "pypdfium2", "pypdfium2_raw", "openpyxl", "openpyxl.cell._writer", "pypdf", "pypdf.errors", "reportlab", "reportlab.pdfbase._fontdata", "reportlab.graphics.barcode", "PIL.Image", "PIL.JpegImagePlugin", "PIL.PngImagePlugin",
                                      "tkinter", "tkinter.scrolledtext", "tkinter.simpledialog", "tkinter.filedialog", "tkinter.messagebox", "tkinter.ttk"]
 excludes = ["matplotlib", "numpy", "lxml", "docx", "scipy", "pandas", "pytest"]   # test/QA-only tooling is not shipped
 

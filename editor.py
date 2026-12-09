@@ -37,6 +37,7 @@ from decimal import Decimal, InvalidOperation
 from qm.money import fmt as fmt_money
 
 NAV = [("", [("home", "Home", "home", "show_home"), ("quote", "New Quote", "workspace", "show_quote"), ("saved", "Saved Quotes", "open", "show_saved"),
+             ("opportunities", "Opportunity Radar", "search", "show_opportunities"),
              ("customers", "Customers", "customers", "show_customers"), ("settings", "Settings", "settings", "show_settings")])]
 STEPS = ("Enter RFQ", "Select Customer", "Review Quotation", "Generate and Save")
 ITEM_COLUMNS = (("id", "No.", 44, False), ("make", "Make", 120, False), ("catalog", "Cat. No.", 110, False), ("qty", "Qty", 52, False),
@@ -110,7 +111,7 @@ class Editor:
         bar.grid(row=2, column=0, sticky="ew")
         ttk.Label(bar, textvariable=self.status, style="HeaderMuted.TLabel").pack(side="left")
         ttk.Label(bar, text="Data folder: %s" % paths.data_dir(), style="HeaderMuted.TLabel").pack(side="right")
-        self.pages = {n: tk.Frame(content, bd=0, highlightthickness=0) for n in ("home", "quote", "saved", "customers", "settings")}
+        self.pages = {n: tk.Frame(content, bd=0, highlightthickness=0) for n in ("home", "quote", "saved", "opportunities", "customers", "settings")}
         for p in self.pages.values():
             p.grid(row=0, column=0, sticky="nsew")
         self.step = 1
@@ -120,6 +121,9 @@ class Editor:
         self.home.pack(fill="both", expand=True)
         self.saved_page = SavedPage(self.pages["saved"], self)
         self.saved_page.pack(fill="both", expand=True)
+        from gui_opportunities import OpportunitiesPage
+        self.opportunities_page = OpportunitiesPage(self.pages["opportunities"], self)
+        self.opportunities_page.pack(fill="both", expand=True)
         self.settings_page = SettingsPage(self.pages["settings"], self)
         self.settings_page.pack(fill="both", expand=True)
         self.customers_page = CustomersPage(self.pages["customers"], self)
@@ -261,6 +265,10 @@ class Editor:
     def show_saved(self):
         self.show_page("saved", "saved", "Saved Quotes", "Every quotation you have made. Search, open, copy for a new enquiry or save again.")
         self.saved_page.refresh()
+
+    def show_opportunities(self):
+        self.show_page("opportunities", "opportunities", "Opportunity Radar", "Local sales signals from imported records. Check each lead before acting.")
+        self.opportunities_page.refresh()
 
     def show_settings(self):
         self.show_page("settings", "settings", "Settings", "Company details, terms, data, backup and preferences.")
@@ -969,6 +977,27 @@ class Editor:
         from gui_history import SalesHistory
         SalesHistory(self.root)
 
+    def create_opportunity_quote(self, opportunity):
+        """Start a no-price quotation draft from the selected local opportunity."""
+        if self.wizard_active and self.dirty and not self.confirm_leave("Start a quotation draft from this opportunity?"):
+            return
+        from qm import opportunities, customers
+        job = opportunities.quote_draft(opportunity, terms=maintenance.load_settings().get("standard_terms"))
+        for k, v in (maintenance.load_settings().get("company") or {}).items():
+            if k in ("sign_name", "sign_detail", "trn") and str(v).strip():
+                job["meta"][k] = str(v).strip()
+        cid = opportunity.get("customer_id")
+        if cid:
+            with self.library_db() as conn:
+                customer = customers.get(conn, cid)
+            if customer:
+                customers.apply_to_meta(job["meta"], customer)
+        self.load(job, "Opportunity draft")
+        self.dirty = True
+        self.wizard_active = True
+        self.goto_step(2, force=True)
+        self.status.set("Draft started with historical product details only. Confirm customer, product, quantity, availability and current price before sending.")
+
     def finance_check(self):
         """INTERNAL reconciliation of the imported finance records (never part of a customer document)."""
         from qm import db as qdb, finance
@@ -1263,7 +1292,7 @@ def launch(smoke_out=None):
                     missing = [f for f in ("pdf", "docx", "xlsx") if not Path(res["files"].get(f, "")).exists()]
                     if missing:
                         raise RuntimeError("files not written: %s" % missing)
-                    for show in (ed.show_saved, ed.show_settings, ed.show_customers):
+                    for show in (ed.show_saved, ed.show_opportunities, ed.show_settings, ed.show_customers):
                         show()
                         root.update()
                     ed.toggle_theme()
@@ -1272,7 +1301,7 @@ def launch(smoke_out=None):
                     ed.show_home()
                     root.update()
                     ed.wizard_active = False
-                    Path(smoke_out).write_text("GUI_SMOKE_OK\nextracted %d lines; identification: %s; wizard steps 1-4, price entry, PDF/Word/Excel written (%s), Saved Quotes, Settings, Customers and Home opened\n%s\n" % (len(rows), ident, res["number"] or "DRAFT copy", st), encoding="utf-8")
+                    Path(smoke_out).write_text("GUI_SMOKE_OK\nextracted %d lines; identification: %s; wizard steps 1-4, price entry, PDF/Word/Excel written (%s), Saved Quotes, Opportunity Radar, Settings, Customers and Home opened\n%s\n" % (len(rows), ident, res["number"] or "DRAFT copy", st), encoding="utf-8")
                 except Exception as exc:
                     Path(smoke_out).write_text("GUI_SMOKE_FAILED %r\n" % (exc,), encoding="utf-8")
                 finally:

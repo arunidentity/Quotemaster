@@ -1,4 +1,17 @@
-# QuoteMaster 2.2.0 - RELEASE STATUS (read this first)
+# QuoteMaster 2.4.3 - RELEASE STATUS (development branch)
+
+This page replaces the historical 2.2.0 status below. Development is on `jarvis/opportunity-radar-v1`, based on the separately tested `jarvis/v2.4.2-fast-quotes` branch. Nothing has been merged into `main`.
+
+| Item | State |
+|---|---|
+| Opportunity Radar logic, UI, additive migration and blank-priced quote-draft handoff | Implemented; local regression suite passes |
+| Windows build, installer, migration/upgrade acceptance | Pending this branch's GitHub Actions run |
+| Private MILAB commercial source data | Stays in local QuoteMaster imports; no raw customer or price data committed |
+| Working 2.4.2 line | Preserved as the base; do not merge until owner acceptance |
+
+The base 2.4.2 Windows installer passed its CI build on 4 December 2026. This does not validate the new 2.4.3 changes.
+
+## Historical 2.2.0 status
 
 ## EXE NOT BUILT OR WINDOWS-TESTED
 `QuoteMaster_Setup_2.2.0_x64.exe` was **not built**. The build environment (Linux) has no Windows, Wine, PyInstaller, Inno Setup or Tkinter, and no network. No Windows test of any kind was run. The Tk screens (Data Center, New quotation, Stock and prices) were exercised only through a mock-tkinter harness that checks their logic and wiring, not how they look or behave on screen.

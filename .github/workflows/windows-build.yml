@@ -37,7 +37,7 @@ jobs:
       - name: Version check
         shell: pwsh
         run: |
-          $v = (Get-Content VERSION).Trim(); if ($v -ne "2.4.2") { throw "VERSION is $v, expected 2.4.2" }
+          $v = (Get-Content VERSION).Trim(); if ($v -ne "2.4.3") { throw "VERSION is $v, expected 2.4.3" }
           "QM_VERSION=$v" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
       - name: Unit + integration tests (source)
         shell: pwsh
@@ -138,7 +138,7 @@ jobs:
             Check (Test-Path "$home2\quotemaster.db") "upgrade kept the database"
             Check ((Get-ChildItem "$home2\backups" -Filter "*premigrate*.db" -ErrorAction SilentlyContinue).Count -ge 1) "an automatic pre-migration backup was taken"
             $ver = & python -c "import sqlite3;c=sqlite3.connect(r'$home2\quotemaster.db');print(c.execute('select max(version) from schema_migrations').fetchone()[0]);print(c.execute(""select count(*) from audit_log where action='keepme'"").fetchone()[0])"
-            Check ($ver[0] -eq "6") "database migrated to the V2.4.0 schema (v6)"
+            Check ($ver[0] -eq "7") "database migrated to the V2.4.3 schema (v7)"
             Check ($ver[1] -eq "1") "existing database records were preserved"
             Check ((Get-FileHash "$home2\jobs\SYNTHETIC_saved_in_$v.json").Hash -eq $hashBefore) "upgrade kept saved quotations unchanged"
             if ($env:QM_SEED_COUNT) {
