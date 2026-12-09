@@ -31,11 +31,16 @@ The latest recovered Dot deliverable is `QuoteMaster_Opportunity_Radar_V2.html` 
 
 The local source regression suite passes: **240 tests run, 75 skipped, 0 failures**. The skipped cases are inherited tests requiring Windows GUI display or private reference files. New synthetic regression tests cover inactivity, credit notes, exact stock joins, ambiguous code suppression, supplier price evidence, PO follow-up, review persistence/audit and quote draft defaults. `git diff --check` also passes.
 
-The 2.4.2 base Windows Actions run succeeded on 4 December 2026 and produced installer artifacts; that run does not validate this feature. The 2.4.3 Windows workflow has not run yet. Add its run result, installer artifact link, SHA-256 and Windows acceptance results here once available.
+The 2.4.3 Windows Actions run **48376696220** completed successfully on 9 December 2026 for commit `dfce6254603c1468f18912aa4dd609b82a6c6754`. It ran 240 tests on Windows (35 skipped, 0 failures), reconciliation and RFQ extraction checks, OCR packaging, frozen-app smoke tests, and the real GUI smoke. The installer passed clean install plus upgrades from 2.3.1, 2.3.0 and 2.2.0, including schema v7 migration, automatic pre-migration backup, customer/database preservation, quotation preservation, uninstall and reinstall checks.
+
+- [Windows Actions run and installer artifacts](https://github.com/arunidentity/Quotemaster/actions/runs/48376696220) — artifact `QuoteMaster-2.4.3-windows-x64` (83,475,961 bytes; retained through 9 March 2027) and `QuoteMaster-2.4.3-portable-onedir` (118,952,463 bytes; retained through 8 January 2027).
+- Installer SHA-256: `e688df42d3261c1a5b33f8e74948ba403e678d1a18589fdd7d9a42cd01cd3c71` for `QuoteMaster_Setup_2.4.3_x64.exe`.
+- GitHub artifact archive digest: `sha256:f85d23b37e9a99b6aabd34f0fc6c913e33999977f47610849c08efbf21370350`.
+
+The workflow did not publish a GitHub release because this is a `jarvis/**` development branch. The downloadable installer is in the Actions run above. Arun's own PC validation with representative MILAB imports and normal display scaling remains required before accepting/merging the draft PR.
 
 ## Remaining work
 
-1. Run this branch's Windows workflow and verify the installer, schema-7 upgrade, backup and preserved customer/quotation records.
-3. Confirm Data Center source profiles with representative MILAB exports on Arun's PC, especially owner and party meaning in pending-PO data, exact catalogue mappings, UOM/pack differences and price-list effective dates.
-4. Visually validate the new window at the normal Windows display scaling and check the load time against the real invoice volume.
-5. Keep this branch and the resulting pull request separate. Merge or replace an installed release only after Arun's acceptance.
+1. Confirm Data Center source profiles with representative MILAB exports on Arun's PC, especially owner and party meaning in pending-PO data, exact catalogue mappings, UOM/pack differences and price-list effective dates.
+2. Visually validate the new window at normal Windows display scaling and check load time against the real invoice volume.
+3. Keep this branch and the draft pull request separate. Merge or replace an installed release only after Arun's acceptance.

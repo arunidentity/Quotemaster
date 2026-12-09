@@ -5,11 +5,11 @@ This page replaces the historical 2.2.0 status below. Development is on `jarvis/
 | Item | State |
 |---|---|
 | Opportunity Radar logic, UI, additive migration and blank-priced quote-draft handoff | Implemented; local regression suite passes |
-| Windows build, installer, migration/upgrade acceptance | Pending this branch's GitHub Actions run |
+| Windows build, installer, migration/upgrade acceptance | Passed in run [48376696220](https://github.com/arunidentity/Quotemaster/actions/runs/48376696220); 240 tests (35 skipped), installer built, real-window smoke and v7 upgrade/record preservation passed |
 | Private MILAB commercial source data | Stays in local QuoteMaster imports; no raw customer or price data committed |
 | Working 2.4.2 line | Preserved as the base; do not merge until owner acceptance |
 
-The base 2.4.2 Windows installer passed its CI build on 4 December 2026. This does not validate the new 2.4.3 changes.
+Installer: `QuoteMaster_Setup_2.4.3_x64.exe`; SHA-256: `e688df42d3261c1a5b33f8e74948ba403e678d1a18589fdd7d9a42cd01cd3c71`. Download the Windows artifact from the Actions run above. This is a draft feature branch build; the installer has not been validated on Arun's PC and no GitHub release was published.
 
 ## Historical 2.2.0 status
 
