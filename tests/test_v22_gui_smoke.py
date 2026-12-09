@@ -44,7 +44,7 @@ class GuiSmoke(unittest.TestCase):
 
     def test_all_modules_compile(self):
         import py_compile
-        for f in ("editor.py", "rfq_review.py", "gui_newquote.py", "gui_datacenter.py", "gui_stockprice.py", "gui_theme.py", "gui_widgets.py", "gui_icons.py",
+        for f in ("editor.py", "rfq_review.py", "gui_newquote.py", "gui_datacenter.py", "gui_stockprice.py", "gui_opportunities.py", "gui_theme.py", "gui_widgets.py", "gui_icons.py",
                   "gui_dialogs.py", "gui_customers.py", "gui_dashboard.py"):
             py_compile.compile(str(ROOT / f), doraise=True)
 
