@@ -14,3 +14,19 @@ Very long description rows were clipped in the Word render; rows are now allowed
 3. Images (banner, logos, stamp) come from the approved branding assets already in the app; their appearance against the reference is part of item 1.
 
 Status labels: format rules = implemented + automatically tested; visual match to the approved reference = not yet validated; owner acceptance = none.
+
+## Comparison with the five owner-approved reference quotations (added 14 Dec 2026)
+The five approved .docx files are real customer quotations and are **kept outside the repository** (not committed, not in CI). They were rendered locally and compared page by page with the synthetic samples.
+
+| Area | Approved references | App output 2.5.0 | Action |
+|---|---|---|---|
+| Quote details box | `MIQS<no>/<yy>/AV` first line, then `Date:`, `TRN:`; no "Quotation No.:" label | `Date:` first, then `Quotation No.: MIQS<no>`, RFQ, TRN | proposed change (needs owner decision on the `/yy/AV` display suffix) |
+| Heading | `QUOTATION` plain, navy | larger `QUOTATION` + orange DRAFT tag when draft | matches spec; draft tag is intended |
+| Intro line | "Thank you for your enquiry. We are pleased to submit our quotation as follows." | project line + "Thank you for your enquiry. Please find below our offer." | wording to align |
+| Terms table | only DELIVERY, PAYMENT, VALIDITY (+ WARRANTY when applicable) | also SUPPLIER, FREIGHT, COUNTRY OF ORIGIN when filled | rows should stay hidden unless the user fills them; confirm |
+| Totals | COMMERCIAL SUMMARY on the last page with navy total row; for price-list quotes a single line "VAT of 5% WILL BE APPLICABLE TO ABOVE PRICES" | summary box with peach total row | colour of total row and VAT-line variant to align |
+| Footer left text | `MILAB SCIENTIFIC / <project short name>` | uses customer/site name | use project short name field |
+| Column headers | ITEM/UOM/QTY on multi-line detailed quotes, "RFQ NO." on price-list quotes | RFQ NO. | confirm which is default |
+| Sign-off | Kind regards, name, GSM, MiLAB + Al Batha logos, stamp (stamp on last page) | same; stamp image supplied by branding assets | matches |
+
+Nothing above has been changed in code yet: these are layout and wording decisions on approved documents, so I am listing them for the owner rather than silently altering the approved output.
