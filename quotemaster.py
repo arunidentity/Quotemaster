@@ -149,6 +149,29 @@ def smoke(out):
         if job["meta"]["number"] != "MIQS100" or not library.search(c, "zeta"):
             raise RuntimeError("library: %s" % job["meta"].get("number"))
         return "saved-quotation library: draft, MIQS number issued once, search"
+    def approvals_():
+        from qm import accounts, activity, approvals, db as qdb, finish, library, numbering
+        from qm.schema import migrate_job
+        c = qdb.connect()
+        qdb.migrate(c)
+        library.set_baseline(c, "MIQS00099")
+        accounts.create_user(c, "admin", "Smoke Admin", "administrator", "SmokeAdmin1")
+        adm = accounts.authenticate(c, "admin", "SmokeAdmin1")
+        mgr = accounts.create_user(c, "mgr", "Smoke Manager", "manager", "SmokeManager1", acting=adm)
+        co = accounts.create_user(c, "coord", "Smoke Coordinator", "coordinator", "SmokeCoord1", acting=adm)
+        job = migrate_job(read_json(root / "fixtures" / "synthetic_previous.json"))
+        job["meta"].update({"number": "", "customer": "SMOKE CUSTOMER"})
+        approvals.submit(c, co, job)
+        try:
+            finish.run(c, job, Path(tmp) / "denied", actor="x", user=co)
+            raise RuntimeError("a Coordinator was allowed to release")
+        except accounts.PermissionDenied:
+            pass
+        keys = [p["key"] for p in approvals.pending(c, mgr)]
+        res = approvals.approve_selected(c, mgr, keys, ack_amber=True, report_dir=paths.reports_dir())
+        if not res or not res[0]["ok"] or res[0]["number"] != "MIQS100" or not numbering.verify(c)["ok"] or not activity.verify(c)["ok"]:
+            raise RuntimeError("approval flow: %r" % (res,))
+        return "accounts and roles, coordinator submit, manager approval, MIQS %s, audit chains verified" % res[0]["number"]
     def seed_():
         from qm import db as qdb, seed
         c = qdb.connect(paths.db_path())
@@ -157,7 +180,7 @@ def smoke(out):
         if os.environ.get("QM_REQUIRE_SEED") and not st["available"]:
             raise RuntimeError("customer master is not part of this build: " + st["missing"])
         return "customer master bundled: %s (%s customers on file)" % (st["available"], st["customers"])
-    for n, f in (("resources", resources), ("database", database), ("datahub", datahub), ("document", document), ("three_formats", three_formats), ("library", library_),
+    for n, f in (("resources", resources), ("database", database), ("datahub", datahub), ("document", document), ("three_formats", three_formats), ("library", library_), ("approvals", approvals_),
                  ("seed", seed_), ("converters", converters_), ("rfq_engine", rfq_engine), ("ocr", ocr_), ("customers", customers_)):
         step(n, f)
     text = f"QuoteMaster {paths.version()} smoke test: {'OK' if ok else 'FAILED'}\n" + "\n".join(lines) + "\n"

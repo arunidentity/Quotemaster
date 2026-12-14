@@ -253,8 +253,7 @@ def load_job(db, key):
 _COLS = "quote_key,number,customer,rfq_ref,quote_date,status,revision,total,item_count,exported_at,updated_at,source,submit_state,export_state"
 
 
-def search(db, text="", status=None, date_from=None, date_to=None, limit=500, offset=0):
-    """Every word must appear (any order, partial words) in number / customer / RFQ ref / catalogue no. / description. Dates are YYYY-MM-DD (updated)."""
+def _where(text, status, date_from, date_to):
     where, args = [], []
     for w in re.split(r"\s+", (text or "").casefold().strip()):
         if w:
@@ -269,8 +268,20 @@ def search(db, text="", status=None, date_from=None, date_to=None, limit=500, of
     if date_to:
         where.append("substr(updated_at,1,10)<=?")
         args.append(date_to)
-    q = f"SELECT {_COLS} FROM quote_library" + (" WHERE " + " AND ".join(where) if where else "") + " ORDER BY updated_at DESC, id DESC LIMIT ? OFFSET ?"
+    return (" WHERE " + " AND ".join(where) if where else ""), args
+
+
+def search(db, text="", status=None, date_from=None, date_to=None, limit=500, offset=0):
+    """Every word must appear (any order, partial words) in number / customer / RFQ ref / catalogue no. / description. Dates are YYYY-MM-DD (updated)."""
+    w, args = _where(text, status, date_from, date_to)
+    q = f"SELECT {_COLS} FROM quote_library{w} ORDER BY updated_at DESC, id DESC LIMIT ? OFFSET ?"
     return [dict(r) for r in db.execute(q, (*args, limit, offset))]
+
+
+def matching_count(db, text="", status=None, date_from=None, date_to=None):
+    """How many quotations match the same filters (for 'showing 500 of 8,312')."""
+    w, args = _where(text, status, date_from, date_to)
+    return db.execute(f"SELECT COUNT(*) FROM quote_library{w}", args).fetchone()[0]
 
 
 def recent(db, n=6):

@@ -149,7 +149,8 @@ def _row(ln, header_variant, COLS=COLS):
         _tc(COLS[5], [_p(_run(price, True, None), jc="center")]),
         _tc(COLS[6], [_p(_run(amount, True, None), jc="center")]),
     ]
-    return _tr(cells, cant_split=len(lines) + len(it.get("components") or []) * 2 <= LONG_ROW_LINES)
+    wrapped = sum(max(1, -(-len(text) // 44)) for text, _ in lines)          # a long paragraph wraps onto many lines: count the wrapped lines, not the paragraphs
+    return _tr(cells, cant_split=wrapped + len(it.get("components") or []) * 2 <= LONG_ROW_LINES)
 
 
 def _group_row(label):

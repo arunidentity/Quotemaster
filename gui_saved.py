@@ -21,6 +21,8 @@ class SavedPage(tk.Frame):
         super().__init__(parent, bd=0, highlightthickness=0)
         self.ed = ed
         self.rows = []
+        self.page_size = 500
+        self.limit = self.page_size
         c = colors()
         self.columnconfigure(0, weight=1)
         self.rowconfigure(1, weight=1)
@@ -60,18 +62,27 @@ class SavedPage(tk.Frame):
         bar = tk.Frame(self, bg=c["bg"])
         bar.grid(row=2, column=0, sticky="ew", padx=px(22), pady=(0, px(14)))
         self.bar = bar
-        for text, icon, kind, fn in (("Open a file", "open", "ghost", ed_open_file(self)), ("Import old quotations", "import", "ghost", self.import_old), ("Version history", "checks", "ghost", self.history), ("View", "search", "secondary", self.view),
+        for text, icon, kind, fn in (("Show more", "chevron", "ghost", self.more), ("Open a file", "open", "ghost", ed_open_file(self)), ("Import old quotations", "import", "ghost", self.import_old), ("Version history", "checks", "ghost", self.history), ("View", "search", "secondary", self.view),
                                      ("Copy for a new enquiry", "add", "secondary", self.duplicate), ("Open / continue", "open", "success", self.open)):
             W.RoundButton(bar, text, icon, kind=kind, command=fn).pack(side="right", padx=(px(8), 0))
 
     def refresh(self):
-        self.search()
+        self.limit = self.page_size
+        self.search(keep_limit=True)
 
-    def search(self):
+    def more(self):
+        self.limit += self.page_size
+        self.search(keep_limit=True)
+
+    def search(self, keep_limit=False):
+        if not keep_limit:
+            self.limit = self.page_size
         st = self.status.get()
         try:
             with self.ed.library_db() as db:
-                self.rows = library.search(db, self.q.get().strip(), None if st == "All" else st, self.d1.get().strip() or None, self.d2.get().strip() or None, limit=1000)
+                flt = (self.q.get().strip(), None if st == "All" else st, self.d1.get().strip() or None, self.d2.get().strip() or None)
+                self.rows = library.search(db, *flt, limit=self.limit)
+                self.matching = library.matching_count(db, *flt)
                 tot = library.count(db)
         except Exception as exc:
             self.rows, tot = [], {"draft": 0, "final": 0}
@@ -81,7 +92,8 @@ class SavedPage(tk.Frame):
         for i, r in enumerate(self.rows):
             self.tree.insert("", "end", iid=str(i), values=(r["number"] or "-", r["customer"], r["rfq_ref"], r["quote_date"], "Finished" if r["status"] == "final" else "Draft", r["revision"],
                                                           APPROVAL.get(r["submit_state"], "") or ("Files not finished" if r["export_state"] in ("pending", "failed") and r["status"] == "final" else ""), r["total"] or ""))
-        self.count.set("Showing %d of %d quotations (%d finished, %d drafts)" % (len(self.rows), tot["final"] + tot["draft"], tot["final"], tot["draft"]))
+        self.count.set("Showing %d of %d matching (%d quotations in total: %d finished, %d drafts)%s" % (len(self.rows), self.matching, tot["final"] + tot["draft"], tot["final"], tot["draft"],
+                                                                                                         "   -   click 'Show more' for older ones" if self.matching > len(self.rows) else ""))
 
     def _sel(self):
         s = self.tree.selection()

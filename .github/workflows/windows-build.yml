@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  actions: read
 jobs:
   build:
     runs-on: windows-2022
@@ -39,9 +40,17 @@ jobs:
         run: |
           $v = (Get-Content VERSION).Trim(); if ($v -ne "2.5.0") { throw "VERSION is $v, expected 2.5.0" }
           "QM_VERSION=$v" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+      - name: Install LibreOffice and Poppler for the test run only (so the page-count, pagination, PDF and Excel-recalculation tests execute instead of being skipped)
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          choco install libreoffice-fresh poppler -y --no-progress
+          Get-Command pdfinfo -ErrorAction SilentlyContinue | Out-String
+          Test-Path "C:\Program Files\LibreOffice\program\soffice.exe"
       - name: Unit + integration tests (source)
         shell: pwsh
         run: |
+          if (Test-Path "C:\Program Files\LibreOffice\program\soffice.exe") { $env:PATH = "C:\Program Files\LibreOffice\program;" + $env:PATH }   # this step only: the installed-app tests below run on a clean machine without LibreOffice
           python -W ignore -m unittest discover -s tests -t . -v 2>&1 | Tee-Object logs\unittest.log
           if ($LASTEXITCODE -ne 0) { throw "tests failed" }
       - name: Reconciliation on synthetic data (audit figures)
@@ -118,11 +127,16 @@ jobs:
           & "$dirA\unins000.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART | Out-Null; Start-Sleep 3
           # 2) upgrades from earlier published installers, with customers, restart and uninstall + reinstall
           New-Item -ItemType Directory -Force base | Out-Null
-          foreach ($base in @(@{tag="v2.3.1-ci"; ver="2.3.1"}, @{tag="v2.3.0-ci"; ver="2.3.0"}, @{tag="v2.2.0-ci"; ver="2.2.0"})) {
+          foreach ($base in @(@{run="48379309243"; art="QuoteMaster-2.4.3-windows-x64"; ver="2.4.3"}, @{tag="v2.4.1-r32-ci"; ver="2.4.1"}, @{tag="v2.4.0-r31-ci"; ver="2.4.0"}, @{tag="v2.3.1-ci"; ver="2.3.1"}, @{tag="v2.3.0-ci"; ver="2.3.0"}, @{tag="v2.2.0-ci"; ver="2.2.0"})) {
             $v = $base.ver; "--- upgrade from $v ---" | Tee-Object -Append $log
             $dir = Join-Path $env:RUNNER_TEMP "qm-install-$v"; $home2 = Join-Path $env:RUNNER_TEMP "qm-home-$v"; $env:QUOTEMASTER_HOME = $home2
-            gh release download $base.tag --repo $env:GITHUB_REPOSITORY --pattern "QuoteMaster_Setup_${v}_x64.exe" --dir base --clobber
-            $old = (Resolve-Path "base\QuoteMaster_Setup_${v}_x64.exe").Path
+            if ($base.run) {            # the 2.4.3 development baseline is not published as a release: take its build artifact
+              gh run download $base.run --repo $env:GITHUB_REPOSITORY -n $base.art --dir "base\art-$v"
+              $old = (Get-ChildItem "base\art-$v" -Recurse -Filter "QuoteMaster_Setup_${v}_x64.exe" | Select-Object -First 1).FullName
+            } else {
+              gh release download $base.tag --repo $env:GITHUB_REPOSITORY --pattern "QuoteMaster_Setup_${v}_x64.exe" --dir base --clobber
+              $old = (Resolve-Path "base\QuoteMaster_Setup_${v}_x64.exe").Path
+            }
             Silent $old $dir "logs\install_$v.log"
             & "$dir\QuoteMasterCLI.exe" --smoke "logs\smoke_$v.txt"
             Check ((Get-Content "logs\smoke_$v.txt" -Raw) -match "QuoteMaster $v smoke test: OK") "baseline $v installed and working"
@@ -140,6 +154,8 @@ jobs:
             $ver = & python -c "import sqlite3;c=sqlite3.connect(r'$home2\quotemaster.db');print(c.execute('select max(version) from schema_migrations').fetchone()[0]);print(c.execute(""select count(*) from audit_log where action='keepme'"").fetchone()[0])"
             Check ($ver[0] -eq "9") "database migrated to the V2.5.0 schema (v9)"
             Check ($ver[1] -eq "1") "existing database records were preserved"
+            $new = & python -c "import sqlite3;c=sqlite3.connect(r'$home2\quotemaster.db');print(c.execute(""select count(*) from numbering_ledger"").fetchone()[0]);print(c.execute(""select count(*) from users"").fetchone()[0]);print(c.execute(""select count(*) from sqlite_master where name in ('nl_no_update','al_no_update')"").fetchone()[0])"
+            Check (($new[0] -ge 0) -and ($new[1] -eq "0") -and ($new[2] -eq "2")) "V2.5.0 tables (numbering ledger, users, append-only triggers) exist; no accounts yet, so the upgraded installation starts in set-up mode"
             Check ((Get-FileHash "$home2\jobs\SYNTHETIC_saved_in_$v.json").Hash -eq $hashBefore) "upgrade kept saved quotations unchanged"
             if ($env:QM_SEED_COUNT) {
               $cnt = (& "$dir\QuoteMasterCLI.exe" --customer-list | Measure-Object -Line).Lines

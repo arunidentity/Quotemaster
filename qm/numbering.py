@@ -122,14 +122,17 @@ def key_for_number(db, number):
     return r["quote_key"] if r else None
 
 
+def _max_in(db, table, col, extra=""):
+    """Highest MIQS value in table.col. Canonical 'MIQS<digits>' numbers are taken in SQL (fast at 10,000+ rows); anything else is parsed in Python."""
+    r = db.execute(f"SELECT MAX(CAST(substr({col},5) AS INTEGER)) FROM {table} WHERE {col} GLOB 'MIQS[0-9][0-9][0-9]*' AND {col} NOT GLOB 'MIQS*[^0-9]*' {extra}").fetchone()[0]
+    best = int(r or 0)
+    for (n,) in db.execute(f"SELECT {col} FROM {table} WHERE {col} IS NOT NULL AND {col}<>'' AND NOT ({col} GLOB 'MIQS[0-9][0-9][0-9]*' AND {col} NOT GLOB 'MIQS*[^0-9]*') {extra}"):
+        best = max(best, number_value(n) or 0)
+    return best
+
+
 def highest_number(db):
-    best = 0
-    for (n,) in db.execute("SELECT number FROM quote_library WHERE number<>''"):
-        best = max(best, number_value(n) or 0)
-    for (n,) in db.execute("SELECT quote_no FROM quote_history WHERE quote_no IS NOT NULL"):
-        best = max(best, number_value(n) or 0)
-    for (n,) in db.execute("SELECT number FROM numbering_ledger WHERE number<>''"):
-        best = max(best, number_value(n) or 0)
+    best = max(_max_in(db, "quote_library", "number"), _max_in(db, "quote_history", "quote_no"), _max_in(db, "numbering_ledger", "number"))
     r = db.execute("SELECT detail_json FROM audit_log WHERE action='miqs_baseline' ORDER BY id DESC LIMIT 1").fetchone()
     if r:
         best = max(best, int(json.loads(r["detail_json"]).get("last", 0)))

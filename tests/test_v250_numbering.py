@@ -333,3 +333,33 @@ class TkTimers(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HighestNumber(Base):
+    def test_sql_fast_path_agrees_with_the_regex_parser_on_odd_formats(self):
+        odd = ["MIQS62889", "MIQS 70001", "miqs-70002", "MIQS70003/26/AV", "MIQS12", "X-77", "MIQS00099", "MIQS100000", "MIQS9999x", ""]
+        for i, n in enumerate(odd):
+            self.c.execute("INSERT INTO quote_history(quote_no, customer, quote_date) VALUES(?,?,?)", (n or None, "c", "2026-01-01")) if False else None
+        c = self.c
+        c.execute("CREATE TABLE IF NOT EXISTS _t(number TEXT)")
+        for n in odd:
+            c.execute("INSERT INTO _t VALUES(?)", (n,))
+        want = max((numbering.number_value(n) or 0) for n in odd)
+        self.assertEqual(numbering._max_in(c, "_t", "number"), want)
+        self.assertEqual(want, 100000)
+
+
+class Archive(Base):
+    def test_paging_and_matching_count_over_a_large_library(self):
+        with numbering.txn(self.c):
+            for i in range(1200):
+                j = fresh_job()
+                j["meta"]["customer"] = ("Hospital " if i % 3 == 0 else "Lab ") + str(i)
+                library._upsert(self.c, j, "draft")
+        self.assertEqual(library.matching_count(self.c), 1200)
+        self.assertEqual(library.matching_count(self.c, "hospital"), 400)
+        self.assertEqual(len(library.search(self.c, "hospital", limit=500)), 400)
+        page1 = library.search(self.c, "", limit=500, offset=0)
+        page3 = library.search(self.c, "", limit=500, offset=1000)
+        self.assertEqual((len(page1), len(page3)), (500, 200))
+        self.assertFalse({r["quote_key"] for r in page1} & {r["quote_key"] for r in page3})
