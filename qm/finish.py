@@ -7,7 +7,7 @@ Pure logic (no Tk) so it is unit-tested."""
 from copy import deepcopy
 from pathlib import Path
 
-from . import exports, library, numbering, paths, release
+from . import accounts, exports, library, numbering, paths, release
 from . import workflow as wf
 from .workflow import GateError
 
@@ -31,7 +31,7 @@ def problems(job, policy=None):
     return [release.plain(f) for f in chk["red"]], chk
 
 
-def run(db, job, folder, formats=exports.FORMATS, actor="", role="commercial_approver", report_dir=None, policy=None, draft_copy=False, baseline=None, adopt_number=False):
+def run(db, job, folder, formats=exports.FORMATS, actor="", role="commercial_approver", report_dir=None, policy=None, draft_copy=False, baseline=None, adopt_number=False, user=None):
     """Returns {'files', 'number', 'draft', 'light', 'notes'}. Raises Blocked, library.NeedBaseline, library.NumberRefused or GateError.
     draft_copy=True saves DRAFT-labelled files without a number (used when the user accepts a copy while problems remain).
 
@@ -43,6 +43,10 @@ def run(db, job, folder, formats=exports.FORMATS, actor="", role="commercial_app
     if not formats:
         raise ValueError("Choose at least one file type.")
     notes = []
+    if not draft_copy:
+        accounts.require(db, user, "release")           # a Coordinator / Sales Engineer submits for approval; only a Manager / Administrator releases
+        if user:
+            actor, role = user["display_name"], "commercial_approver"
     red, chk = problems(job, policy)
     if red and not draft_copy:
         raise Blocked(red)
@@ -52,6 +56,13 @@ def run(db, job, folder, formats=exports.FORMATS, actor="", role="commercial_app
         return {"files": res["files"], "number": job["meta"].get("number", ""), "draft": True, "light": chk["light"], "notes": notes + ["Saved as a DRAFT copy. No quotation number was used."]}
     if baseline:
         library.set_baseline(db, baseline)
+    release_job(db, job, actor, role, policy, adopt_number)
+    return _write_files(db, job, folder, formats, report_dir, policy, chk, notes)
+
+
+def release_job(db, job, actor, role="commercial_approver", policy=None, adopt_number=False, inside=None):
+    """The atomic release: number issue + approval + FINAL + 'export pending' (+ `inside(db, job)` for the caller's own bookkeeping) in ONE
+    transaction. On any failure the database and the caller's job are exactly as they were."""
     snapshot = deepcopy(job)
     try:
         with numbering.txn(db):
@@ -61,13 +72,15 @@ def run(db, job, folder, formats=exports.FORMATS, actor="", role="commercial_app
             numbering.record(db, "released", job["meta"]["number"], library.key_of(job), int(job.get("revision", 1)), actor.strip(),
                              {"snapshot_hash": (job.get("workflow") or {}).get("snapshot_hash")})
             library.begin_export(db, job, actor)
+            if inside:
+                inside(db, job)
     except BaseException as exc:
         job.clear()
         job.update(snapshot)                                                    # the caller's job is exactly as it was
         if isinstance(exc, library.NumberRefused):
             library.record_refusal(db, exc)
         raise
-    return _write_files(db, job, folder, formats, report_dir, policy, chk, notes)
+    return job
 
 
 def _write_files(db, job, folder, formats, report_dir, policy, chk, notes):

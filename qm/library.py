@@ -97,7 +97,21 @@ def save_draft(db, job):
             job["revision"] = row["revision"] + 1
             numbering.record(db, "revision", row["number"], key, job["revision"], "", {"from": row["revision"]})
         k = _upsert(db, job, "draft")
+        _invalidate_if_edited(db, job, k)
     return k
+
+
+def _invalidate_if_edited(db, job, key):
+    """Any material edit after submission or approval withdraws it: the quotation goes back to the preparer and must be submitted again."""
+    from . import activity
+    r = db.execute("SELECT submit_state, submitted_hash, number, revision FROM quote_library WHERE quote_key=?", (key,)).fetchone()
+    if not r or r["submit_state"] not in ("submitted", "approved"):
+        return
+    if r["submit_state"] == "submitted" and canonical_hash(json.loads(json.dumps(job))) == r["submitted_hash"]:
+        return                                                          # saved again without changing anything
+    db.execute("UPDATE quote_library SET submit_state='', decided_by='', decided_at='', decision_comment='' WHERE quote_key=?", (key,))
+    activity.record(db, "approval_invalidated" if r["submit_state"] == "approved" else "submission_withdrawn", "", "", key, r["number"] or "", r["revision"],
+                    r["submitted_hash"], "edited after " + ("approval" if r["submit_state"] == "approved" else "submission"))
 
 
 def _material(j):
@@ -236,7 +250,7 @@ def load_job(db, key):
     return j
 
 
-_COLS = "quote_key,number,customer,rfq_ref,quote_date,status,revision,total,item_count,exported_at,updated_at,source"
+_COLS = "quote_key,number,customer,rfq_ref,quote_date,status,revision,total,item_count,exported_at,updated_at,source,submit_state,export_state"
 
 
 def search(db, text="", status=None, date_from=None, date_to=None, limit=500, offset=0):

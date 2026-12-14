@@ -1,4 +1,4 @@
-# QuoteMaster 2.4.3 - start here
+# QuoteMaster 2.5.0 - start here
 
 The 2.4.3 development branch adds the offline Opportunity Radar to the 2.4.2 Windows release. See [`docs/OPPORTUNITY_RADAR_HANDOVER.md`](docs/OPPORTUNITY_RADAR_HANDOVER.md) for the feature, privacy boundary, build status and next work. Do not merge this development branch into the working release until it has been accepted.
 

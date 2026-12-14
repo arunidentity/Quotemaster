@@ -66,7 +66,8 @@ class GeneratePage(tk.Frame):
             W.RoundButton(grid, text, icon, kind=kind, outer="surface", expand_x=True, command=lambda f=fmts: self.save(f)).grid(row=0, column=i, sticky="ew", padx=px(4), ipady=px(8))
         more = tk.Frame(b, bg=c["surface"])
         more.pack(fill="x", pady=(px(16), 0))
-        for text, icon, fn in (("Review checks", "checks", ed.review), ("Approval and waivers", "release", ed.release), ("Save a copy as a file", "save", ed.save_file)):
+        extra = ((("Submit for approval", "release", self.submit), ("Save file for the Manager", "export", self.send_file)) if ed.user is not None and not ed.can("release") else ())
+        for text, icon, fn in extra + (("Review checks", "checks", ed.review), ("Approval and waivers", "release", ed.release), ("Save a copy as a file", "save", ed.save_file)):
             W.RoundButton(more, text, icon, kind="ghost", compact=True, outer="surface", command=fn).pack(side="left", padx=(0, px(8)))
         tk.Label(b, text="The quotation number is issued only when the quotation is saved as a finished offer. Saving again keeps the same number.",
                  bg=c["surface"], fg=c["muted"], font=gui_theme.font("small")).pack(anchor="w", pady=(px(14), 0))
@@ -95,6 +96,8 @@ class GeneratePage(tk.Frame):
             self.folder.set(f)
 
     def _actor(self):
+        if self.ed.user is not None:
+            return self.ed.user["display_name"], "commercial_approver"
         s = maintenance.load_settings()
         name = (s.get("approval_name") or "").strip()
         if not name:
@@ -104,10 +107,58 @@ class GeneratePage(tk.Frame):
                 maintenance.save_settings(s)
         return name, s.get("approval_role") or "commercial_approver"
 
+    def submit(self):
+        """Coordinators and Sales Engineers: put the quotation in the Manager's queue. No number is used until it is approved."""
+        from qm import accounts, approvals
+        ed = self.ed
+        ed.commit()
+        ed.picker.touch_contact()
+        try:
+            with ed.library_db() as db:
+                approvals.submit(db, ed.user, ed.job)
+        except approvals.ApprovalError as exc:
+            messagebox.showwarning("Not ready to submit", str(exc), parent=ed.root)
+            return False
+        except accounts.PermissionDenied as exc:
+            messagebox.showerror("Not allowed", str(exc), parent=ed.root)
+            return False
+        ed.dirty = False
+        ed.status.set("Submitted for approval")
+        messagebox.showinfo("Submitted for approval", "The quotation is waiting for a Manager.\n\nNo quotation number is used until it is approved. If the Manager works on another computer, use \"Save file for the Manager\".", parent=ed.root)
+        return True
+
+    def send_file(self):
+        """Offline / another computer: write a signed submission file for the Manager's computer (needs the pairing file from Settings)."""
+        from qm import exchange
+        ed = self.ed
+        s = maintenance.load_settings()
+        pf = s.get("pairing_file")
+        if not pf or not Path(pf).is_file():
+            messagebox.showinfo("Pairing file needed", "Load the pairing file your Administrator gave you: Settings > Approval on another computer.", parent=ed.root)
+            return
+        if not self.submit():
+            return
+        try:
+            f = filedialog.askdirectory(parent=ed.root, title="Folder for the file (shared folder or USB drive that reaches the Manager's computer)")
+            if f:
+                p = exchange.export_submission(ed.job, exchange.read_pairing(pf), f)
+                messagebox.showinfo("File saved", "Saved %s\nGive this file to the Manager's computer (Approvals > Import submissions)." % p.name, parent=ed.root)
+        except (exchange.ExchangeError, OSError) as exc:
+            messagebox.showerror("Could not save the file", str(exc), parent=ed.root)
+
     def save(self, formats):
         ed = self.ed
         ed.commit()
         ed.picker.touch_contact()
+        draft_only = False
+        if ed.user is not None and not ed.can("release"):
+            ans = messagebox.askyesnocancel("Submit for approval", "You are signed in as %s. Finished quotations are released by a Manager.\n\nYes: submit for approval.\nNo: save a DRAFT copy only (no quotation number)." % ed.user["role"].replace("_", " ").title(), parent=ed.root)
+            if ans is None:
+                return
+            if ans:
+                self.submit()
+                return
+            draft_only = True
         folder = Path(self.folder.get().strip() or default_folder())
         actor, role = self._actor()
         if not actor:
@@ -120,11 +171,11 @@ class GeneratePage(tk.Frame):
         s = maintenance.load_settings()
         s["save_folder"] = str(folder)
         maintenance.save_settings(s)
-        baseline, draft = None, False
+        baseline, draft = None, draft_only
         for _ in range(3):
             try:
                 with ed.library_db() as db:
-                    res = finish.run(db, ed.job, folder, formats, actor, role, baseline=baseline, draft_copy=draft)
+                    res = finish.run(db, ed.job, folder, formats, actor, role, baseline=baseline, draft_copy=draft, user=ed.user)
                 break
             except finish.Blocked as exc:
                 if messagebox.askyesno("Not ready yet", "This quotation is not ready to be issued:\n\n- " + "\n- ".join(exc.problems[:8]) + "\n\nNo quotation number has been used.\nSave a DRAFT copy anyway?", parent=ed.root):

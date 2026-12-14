@@ -35,7 +35,7 @@ def smoke(out):
     def database():
         from qm import maintenance
         st = maintenance.startup()
-        if not st["ok"] or st["version"] != 8:
+        if not st["ok"] or st["version"] != 9:
             raise RuntimeError(str(st))
         b = maintenance.backup_now("smoke")
         if not b or not maintenance.integrity(b)[0]:

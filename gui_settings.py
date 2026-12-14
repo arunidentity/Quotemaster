@@ -58,6 +58,7 @@ class SettingsPage(tk.Frame):
             ("Finance check", "Compare imported finance records. For you only - never part of a customer document.", (("Open", ed.finance_check),)),
             ("Backup and restore", "Make a safe copy of all your data, or go back to an earlier copy.", (("Back up / restore", ed.data_menu),)),
             ("Database care", "Check that your data is healthy, tidy it up, or load the MILAB customer list again.", (("Check data", self.check_db), ("Tidy up", self.compact), ("Load customer list", self.reload_customers))),
+            ("Approval on another computer", "Load the pairing file from your Administrator to send quotations for approval to the Manager's computer by file, and load the Manager's decisions back.", (("Load pairing file", self.load_pairing), ("Import decision file", self.import_decision))),
             ("Approval", "The name recorded when you release a quotation, and the approval role.", (("Change", self.approval),)),
             ("Preferences", "Folder for saved quotations, and dark or light screen.", (("Choose save folder", self.save_folder), ("Dark / light", ed.toggle_theme))),
             ("About QuoteMaster", "Version, where your data is kept, and how many customers and quotations are stored.", (("Show", self.about),)),
@@ -92,6 +93,38 @@ class SettingsPage(tk.Frame):
         cur = standard_terms(maintenance.load_settings())
         FormDialog(self.ed.root, "Default terms", (("payment", "Payment"), ("validity", "Validity"), ("delivery", "Delivery"), ("vat", "VAT %")), cur,
                    lambda v: self._settings("standard_terms", v), "Used for NEW quotations. You can still change them on each quotation.")
+
+    def load_pairing(self):
+        from qm import exchange
+        f = filedialog.askopenfilename(parent=self.ed.root, title="Pairing file from your Administrator", filetypes=[("Pairing file", "*.json")])
+        if not f:
+            return
+        try:
+            p = exchange.read_pairing(f)
+        except (exchange.ExchangeError, ValueError, OSError) as exc:
+            messagebox.showerror("Not a pairing file", str(exc), parent=self.ed.root)
+            return
+        s = maintenance.load_settings()
+        s["pairing_file"] = f
+        maintenance.save_settings(s)
+        messagebox.showinfo("Pairing loaded", "This computer can now send quotations for approval as %s." % p.get("display_name", p["username"]), parent=self.ed.root)
+
+    def import_decision(self):
+        from qm import exchange
+        s = maintenance.load_settings()
+        if not s.get("pairing_file"):
+            messagebox.showinfo("Pairing file needed", "Load your pairing file first.", parent=self.ed.root)
+            return
+        f = filedialog.askopenfilename(parent=self.ed.root, title="Decision file from the Manager", filetypes=[("QuoteMaster package", "*.qmpkg")])
+        if not f:
+            return
+        try:
+            with self.ed.library_db() as db:
+                r = exchange.apply_decision(db, f, exchange.read_pairing(s["pairing_file"]))
+        except (exchange.ExchangeError, ValueError, OSError) as exc:
+            messagebox.showerror("Could not use the decision", str(exc), parent=self.ed.root)
+            return
+        messagebox.showinfo("Decision received", ("Approved as %s." % r["number"]) if r["decision"] == "approved" else "Returned with a comment:\n%s" % r["comment"], parent=self.ed.root)
 
     def approval(self):
         s = maintenance.load_settings()

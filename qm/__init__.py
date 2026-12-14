@@ -1,2 +1,2 @@
 """QuoteMaster V2 core package (deterministic, local-first, no network access)."""
-__version__ = "2.4.3"
+__version__ = "2.5.0"

@@ -38,7 +38,9 @@ from qm.money import fmt as fmt_money
 
 NAV = [("", [("home", "Home", "home", "show_home"), ("quote", "New Quote", "workspace", "show_quote"), ("saved", "Saved Quotes", "open", "show_saved"),
              ("opportunities", "Opportunity Radar", "search", "show_opportunities"),
-             ("customers", "Customers", "customers", "show_customers"), ("settings", "Settings", "settings", "show_settings")])]
+             ("approvals", "Approvals", "checks", "show_approvals"), ("customers", "Customers", "customers", "show_customers"),
+             ("users", "Users", "user", "show_users"), ("settings", "Settings", "settings", "show_settings")])]
+NAV_PERMISSION = {"approvals": "view_dashboard", "users": "manage_users"}
 STEPS = ("Enter RFQ", "Select Customer", "Review Quotation", "Generate and Save")
 ITEM_COLUMNS = (("id", "No.", 44, False), ("make", "Make", 120, False), ("catalog", "Cat. No.", 110, False), ("qty", "Qty", 52, False),
                 ("uom", "Unit", 52, False), ("title", "Description", 220, True), ("match", "Identification", 120, False), ("sugg", "Suggested AED", 104, False),
@@ -77,6 +79,7 @@ class Editor:
         self.current = None
         self.dirty = False
         self.page = None
+        self.user = None                 # the signed-in account (None until sign-in, or in the earlier single-user mode)
         self.collapsed = False
         self._resize_job = None
         self._autosave_id = None
@@ -113,7 +116,7 @@ class Editor:
         bar.grid(row=2, column=0, sticky="ew")
         ttk.Label(bar, textvariable=self.status, style="HeaderMuted.TLabel").pack(side="left")
         ttk.Label(bar, text="Data folder: %s" % paths.data_dir(), style="HeaderMuted.TLabel").pack(side="right")
-        self.pages = {n: tk.Frame(content, bd=0, highlightthickness=0) for n in ("home", "quote", "saved", "opportunities", "customers", "settings")}
+        self.pages = {n: tk.Frame(content, bd=0, highlightthickness=0) for n in ("home", "quote", "saved", "opportunities", "customers", "settings", "approvals", "users")}
         for p in self.pages.values():
             p.grid(row=0, column=0, sticky="nsew")
         self.step = 1
@@ -130,6 +133,13 @@ class Editor:
         self.settings_page.pack(fill="both", expand=True)
         self.customers_page = CustomersPage(self.pages["customers"], self)
         self.customers_page.pack(fill="both", expand=True, padx=px(22), pady=px(16))
+        from gui_approvals import ApprovalsPage
+        from gui_users import UsersPage
+        self.approvals_page = ApprovalsPage(self.pages["approvals"], self)
+        self.approvals_page.pack(fill="both", expand=True)
+        self.users_page = UsersPage(self.pages["users"], self)
+        self.users_page.pack(fill="both", expand=True)
+        self.apply_permissions()
         self.load(new_job(), "")
         self.show_home()
         self.restyle_pages()
@@ -177,9 +187,96 @@ class Editor:
                 self.nav[key] = b
         bottom = tk.Frame(self.side, bg=c["sidebar"])
         bottom.pack(side="bottom", fill="x", padx=px(10), pady=px(14))
+        self.user_text = tk.StringVar()
+        self.user_label = tk.Label(bottom, textvariable=self.user_text, bg=c["sidebar"], fg=c["sidebar_text"], font=gui_theme.font("small"), anchor="w", justify="left", wraplength=px(200))
+        self.signout_btn = W.RoundButton(bottom, "Sign out", "user", kind="nav", command=self.sign_out, anchor="w")
         self.theme_btn = W.RoundButton(bottom, "Dark mode", "moon", kind="nav", command=self.toggle_theme, anchor="w")
         self.theme_btn.pack(fill="x")
         self._sync_theme_button()
+
+    # ------------------------------------------------------------------ accounts
+    def accounts_on(self):
+        try:
+            from qm import accounts as A
+            with self.library_db() as db:
+                return A.enabled(db)
+        except Exception:
+            return False
+
+    def can(self, perm):
+        """True when the signed-in user may do `perm`; True for everything while accounts are not enabled (earlier single-user mode)."""
+        if self.user is None:
+            return not self.accounts_on()
+        from qm import accounts as A
+        return A.can(self.user, perm)
+
+    def apply_permissions(self):
+        """Show only what the signed-in role may use. The engine enforces the same rules; hiding is convenience, not security."""
+        on = self.user is not None
+        for key, perm in NAV_PERMISSION.items():
+            b = self.nav.get(key)
+            if b is None:
+                continue
+            if on and self.can(perm):
+                b.pack(fill="x", padx=px(10), pady=px(4), ipady=px(6), before=self.nav["settings"])
+            else:
+                b.pack_forget()
+        if on:
+            from qm import accounts as A
+            self.user_text.set("%s\n%s" % (self.user["display_name"], A.ROLE_LABEL[self.user["role"]]))
+            self.user_label.pack(fill="x", pady=(0, px(4)), before=self.theme_btn) if not self.user_label.winfo_ismapped() else None
+            self.signout_btn.pack(fill="x", before=self.theme_btn) if not self.signout_btn.winfo_ismapped() else None
+        else:
+            self.user_label.pack_forget()
+            self.signout_btn.pack_forget()
+
+    def authenticate(self):
+        """Start-up: sign in (or create the first Administrator). Returns False when the person quit."""
+        import gui_login
+        from qm import accounts as A, finish
+        with self.library_db() as db:
+            try:
+                rec = finish.recover(db)                       # finish interrupted exports' bookkeeping, register pre-ledger numbers, verify the chain
+            except Exception:
+                rec = {"pending_exports": []}
+            user = gui_login.sign_in(self.root, db) if A.enabled(db) else gui_login.first_run_admin(self.root, db)
+        if user is None:
+            self._cancel_timers()
+            self.root.destroy()
+            return False
+        self.set_user(user)
+        if rec["pending_exports"] and self.can("approve"):
+            messagebox.showinfo("Unfinished files", "%d approved quotation(s) have no files yet (the program stopped while saving). Open Approvals > Finish pending exports." % len(rec["pending_exports"]), parent=self.root)
+        return True
+
+    def set_user(self, user):
+        self.user = user
+        self.apply_permissions()
+        self.show_home()
+
+    def sign_out(self):
+        if self.page == "quote":
+            self.autosave()
+        if self.dirty and not self.replace_ok():
+            return
+        import gui_login
+        self.user = None
+        self.apply_permissions()
+        with self.library_db() as db:
+            u = gui_login.sign_in(self.root, db)
+        if u is None:
+            self._cancel_timers()
+            self.root.destroy()
+            return
+        self.set_user(u)
+
+    def show_approvals(self):
+        self.show_page("approvals", "approvals", "Approvals", "Quotations waiting for a Manager. Preview, approve several at once, or return with comments.")
+        self.approvals_page.refresh()
+
+    def show_users(self):
+        self.show_page("users", "users", "Users", "Who can sign in, and what each role may do.")
+        self.users_page.refresh()
 
     def _sync_theme_button(self):
         light = gui_theme.mode() == "light"
@@ -1255,6 +1352,8 @@ def launch(smoke_out=None):
         ed = Editor(root)
         if not st["ok"]:
             messagebox.showwarning("Database problem", st["message"])
+        if not smoke_out and not ed.authenticate():
+            return
         if smoke_out:                       # CI: open the real window, let it draw, close it, record the result
             def done():
                 try:
@@ -1321,7 +1420,7 @@ def launch(smoke_out=None):
                     missing = [f for f in ("pdf", "docx", "xlsx") if not Path(res["files"].get(f, "")).exists()]
                     if missing:
                         raise RuntimeError("files not written: %s" % missing)
-                    for show in (ed.show_saved, ed.show_opportunities, ed.show_settings, ed.show_customers):
+                    for show in (ed.show_saved, ed.show_opportunities, ed.show_settings, ed.show_customers, ed.show_approvals, ed.show_users):
                         show()
                         root.update()
                     ed.toggle_theme()

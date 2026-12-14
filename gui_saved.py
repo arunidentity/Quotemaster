@@ -8,7 +8,8 @@ from gui_theme import colors, px
 from qm import library
 
 COLS = (("number", "Quotation", 100), ("customer", "Customer", 260), ("rfq_ref", "Enquiry ref.", 120), ("quote_date", "Date", 110), ("status", "Status", 80),
-        ("revision", "Rev.", 44), ("total", "Total AED", 100))
+        ("revision", "Rev.", 44), ("approval", "Approval", 150), ("total", "Total AED", 100))
+APPROVAL = {"submitted": "Waiting for approval", "returned": "Returned - see comment", "approved": "Approved"}
 
 
 def ed_open_file(page):
@@ -78,7 +79,8 @@ class SavedPage(tk.Frame):
             return
         self.tree.delete(*self.tree.get_children())
         for i, r in enumerate(self.rows):
-            self.tree.insert("", "end", iid=str(i), values=(r["number"] or "-", r["customer"], r["rfq_ref"], r["quote_date"], "Finished" if r["status"] == "final" else "Draft", r["revision"], r["total"] or ""))
+            self.tree.insert("", "end", iid=str(i), values=(r["number"] or "-", r["customer"], r["rfq_ref"], r["quote_date"], "Finished" if r["status"] == "final" else "Draft", r["revision"],
+                                                          APPROVAL.get(r["submit_state"], "") or ("Files not finished" if r["export_state"] in ("pending", "failed") and r["status"] == "final" else ""), r["total"] or ""))
         self.count.set("Showing %d of %d quotations (%d finished, %d drafts)" % (len(self.rows), tot["final"] + tot["draft"], tot["final"], tot["draft"]))
 
     def _sel(self):
@@ -100,7 +102,9 @@ class SavedPage(tk.Frame):
         with self.ed.library_db() as db:
             job = library.load_job(db, r["quote_key"])
         m = job["meta"]
-        lines = ["%s   %s" % (m.get("number") or "Draft", m.get("customer", "")), "Date: %s    Enquiry: %s    Revision: %s" % (m.get("date", ""), m.get("rfq_ref", ""), job.get("revision", 1)), ""]
+        with self.ed.library_db() as db:
+            drow = library.get(db, r["quote_key"]) or {}
+        lines = (["MANAGER'S COMMENT: %s (%s)" % (drow["decision_comment"], drow.get("decided_by", "")), ""] if drow.get("submit_state") == "returned" and drow.get("decision_comment") else []) + ["%s   %s" % (m.get("number") or "Draft", m.get("customer", "")), "Date: %s    Enquiry: %s    Revision: %s" % (m.get("date", ""), m.get("rfq_ref", ""), job.get("revision", 1)), ""]
         for it in job["items"]:
             lines.append("%s. %s %s  -  %s %s  @ %s" % (it.get("id"), it.get("make", ""), it.get("catalog", ""), it.get("qty", ""), it.get("uom", ""), it.get("price", "") or "price not set"))
             if it.get("title"):

@@ -1,6 +1,17 @@
 # QuoteMaster changelog
 
-## 2.5.0 - January 2027 release (development, branch release/2.5.0-demo) - Phase 1: engineering corrections
+## 2.5.0 - Phase 2: sign-in, roles and approval (development)
+**Added**
+- Version corrected to 2.5.0 (application, installer, CI checks). Database schema 9.
+- User accounts (PBKDF2-HMAC-SHA256, per-user salt, lock-out after five wrong passwords, forced password change after reset). The first start after the upgrade creates the Administrator; every later start asks for sign-in.
+- Roles: Administrator, Manager, Sales Engineer, Coordinator. A Coordinator or Sales Engineer prepares and submits; only a Manager or Administrator can release (number issue + approval). Permissions are enforced in the engine, not just the screens, and re-read from the database on every protected action.
+- Manager dashboard (Approvals): waiting quotations with customer, prepared by, submitted date, value, margin and exceptions; preview; multi-select; one-operation bulk approval; return with comments; approval history; import submissions; finish pending exports.
+- Bulk approval re-runs every gate per quotation: red (mandatory) findings are never approved; amber exceptions only with an explicit, logged acknowledgement; an altered quotation or one the manager submitted himself/herself is refused. A failure of one never undoes another.
+- Any material edit after submission or approval withdraws it (revision raised, number kept).
+- Cross-computer approval: one authority computer owns MIQS numbering; offline preparers move signed `.qmpkg` files (per-user pairing keys). Duplicate, tampered, wrong-site, disabled-sender, stale and conflicting packages are refused and logged; replaced drafts are archived.
+- Append-only, hash-chained activity log (sign-ins, user changes, submissions, approvals, returns, package exchange).
+
+## 2.5.0 - Phase 1: engineering corrections
 **Fixed**
 - Releasing a quotation is now one database transaction: MIQS number issue, approval, FINAL status and "export pending" commit together or not at all. A failed approval no longer leaves a FINAL row or a burned number, and the caller's quotation is restored exactly.
 - MIQS issue is atomic (`BEGIN IMMEDIATE`): two windows, processes or computers on one database can no longer be given the same number; the same quotation finalised twice gets one number.

@@ -308,7 +308,7 @@ class LegacyAndAudit(Base):
         self.c.commit()
         qdb.rollback(self.c, 7)
         self.assertEqual(qdb.current_version(self.c), 7)
-        self.assertEqual(qdb.migrate(self.c), 8)
+        self.assertEqual(qdb.migrate(self.c), 9)
 
 
 class TkTimers(unittest.TestCase):
