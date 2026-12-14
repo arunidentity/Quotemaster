@@ -9,7 +9,7 @@ MIGRATIONS = app_root() / "migrations"
 
 
 def connect(path=":memory:"):
-    db = sqlite3.connect(str(path))
+    db = sqlite3.connect(str(path), timeout=30)       # wait for another window's write lock instead of failing at once
     db.row_factory = sqlite3.Row
     db.execute("PRAGMA foreign_keys=ON")
     return db

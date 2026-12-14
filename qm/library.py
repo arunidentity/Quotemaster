@@ -12,11 +12,13 @@ import uuid
 from copy import deepcopy
 from datetime import date, datetime, timezone
 
+from contextlib import nullcontext
+
+from . import numbering
 from .calc import compute
 from .money import fmt
-
-PREFIX = "MIQS"
-_NUM = re.compile(r"MIQS\s*[-_ ]?\s*(\d{3,})", re.I)
+from .numbering import PREFIX, number_value, highest_number      # noqa: F401  (re-exported: the library API is unchanged)
+from .schema import canonical_hash
 
 
 def _now():
@@ -24,32 +26,14 @@ def _now():
 
 
 # ------------------------------------------------------------------ numbering
-def number_value(text):
-    m = _NUM.search(text or "")
-    return int(m.group(1)) if m else None
-
-
-def highest_number(db):
-    best = 0
-    for (n,) in db.execute("SELECT number FROM quote_library WHERE number<>''"):
-        v = number_value(n)
-        best = max(best, v or 0)
-    for (n,) in db.execute("SELECT quote_no FROM quote_history WHERE quote_no IS NOT NULL"):
-        v = number_value(n)
-        best = max(best, v or 0)
-    r = db.execute("SELECT detail_json FROM audit_log WHERE action='miqs_baseline' ORDER BY id DESC LIMIT 1").fetchone()
-    if r:
-        best = max(best, int(json.loads(r["detail_json"]).get("last", 0)))
-    return best
-
-
 def set_baseline(db, last_number):
     """The operator states the last MIQS number already used (e.g. 62889). Needed once, only when no history holds one."""
     v = number_value(str(last_number)) or (int(last_number) if str(last_number).strip().isdigit() else None)
     if not v or v < 1:
         raise ValueError("Enter the last quotation number used, for example MIQS62889 or 62889.")
-    db.execute("INSERT INTO audit_log(at,actor,action,detail_json) VALUES(?,?,?,?)", (_now(), "operator", "miqs_baseline", json.dumps({"last": v})))
-    db.commit()
+    with numbering.txn(db):
+        db.execute("INSERT INTO audit_log(at,actor,action,detail_json) VALUES(?,?,?,?)", (_now(), "operator", "miqs_baseline", json.dumps({"last": v})))
+        numbering.record(db, "baseline", "", "", None, "operator", {"last": v})
     return v
 
 
@@ -99,45 +83,142 @@ def _upsert(db, job, status, source="app"):
 
 # ------------------------------------------------------------------ drafts / finalise
 def save_draft(db, job):
-    """Auto-save. Never issues a number. A finalised quotation that is edited again becomes a draft REVISION of itself."""
+    """Auto-save. Never issues a number. A finalised quotation that is edited again becomes a draft REVISION of itself.
+    The number of a quotation that holds an issued number can not be changed by editing the job."""
     key = key_of(job)
-    row = db.execute("SELECT status, revision, job_json, number FROM quote_library WHERE quote_key=?", (key,)).fetchone() if key else None
-    if row and row["status"] == "final":                           # editing a finalised quotation: keep the old version, start the next revision
-        db.execute("INSERT INTO quote_revisions(quote_key,revision,number,job_json,saved_at,note) VALUES(?,?,?,?,?,?)",
-                   (key, row["revision"], row["number"], row["job_json"], _now(), "final version before revision"))
-        job["revision"] = row["revision"] + 1
+    with numbering.txn(db):
+        held = numbering.number_for_key(db, key) if key else None
+        if held and (job.get("meta", {}).get("number") or "").strip() != held:
+            numbering.record(db, "rejected", job.get("meta", {}).get("number", ""), key, None, "", {"reason": "number substitution on save", "restored": held})
+            job.setdefault("meta", {})["number"] = held
+        row = db.execute("SELECT status, revision, job_json, number FROM quote_library WHERE quote_key=?", (key,)).fetchone() if key else None
+        if row and row["status"] == "final":                           # editing a finalised quotation: keep the old version, start the next revision
+            _archive_revision(db, key, row, "final version before revision")
+            job["revision"] = row["revision"] + 1
+            numbering.record(db, "revision", row["number"], key, job["revision"], "", {"from": row["revision"]})
         k = _upsert(db, job, "draft")
-    else:
-        k = _upsert(db, job, "draft")
-    db.commit()
     return k
+
+
+def _material(j):
+    """Hash of the commercially relevant content, ignoring the revision counter and the approval/audit blocks."""
+    return canonical_hash({k: v for k, v in j.items() if k != "revision"})
+
+
+def _archive_revision(db, key, row, note):
+    db.execute("INSERT INTO quote_revisions(quote_key,revision,number,job_json,saved_at,note) VALUES(?,?,?,?,?,?)",
+               (key, row["revision"], row["number"], row["job_json"], _now(), note))
 
 
 class NeedBaseline(Exception):
     """No MIQS number is known yet: the operator must state the last number used (once)."""
 
 
-def finalize(db, job):
-    """Issue the MIQS number if the quotation has none, store it as FINAL. Returns the job (with number). Re-finalising keeps the number."""
+class NumberRefused(ValueError):
+    """A number operation was refused. `.refusal` = (number, quote_key, reason, other) for the ledger."""
+
+    def __init__(self, message, number="", key="", why="", other=""):
+        super().__init__(message)
+        self.refusal = (number, key, why, other)
+
+
+class NumberNotIssued(NumberRefused):
+    """The quotation carries a MIQS number that QuoteMaster never issued for it (typed in, copied, or from another system)."""
+
+
+def finalize(db, job, actor="", adopt=False, commit=True, revise=True):
+    """Store the quotation as FINAL. The number is issued atomically inside the transaction (or re-used when the quotation already has one).
+    * a number held by the ledger for this quotation always wins; a different number in the job is refused (substitution)
+    * a number the ledger has never seen is refused unless adopt=True (the operator knowingly carries an old number over)
+    * editing a quotation that is already FINAL and finalising again keeps the number, raises the revision and archives the old version
+    revise=False skips the revision check (used for the second store inside one release, which only adds the approval).
+    commit=False lets the caller (finish.run) put finalise + approval + export-state in ONE transaction; the caller must hold txn()."""
     job.setdefault("meta", {})
-    if not (job["meta"].get("number") or "").strip():
-        n = next_number(db)
-        if n is None:
-            raise NeedBaseline("QuoteMaster does not know the last quotation number you used. Enter it once, for example MIQS62889.")
-        job["meta"]["number"] = n
-    key = key_of(job)
-    clash = db.execute("SELECT quote_key FROM quote_library WHERE number=? AND quote_key<>?", (job["meta"]["number"], key)).fetchone()
-    if clash:
-        raise ValueError(f"Quotation number {job['meta']['number']} is already used by another saved quotation.")
-    _upsert(db, job, "final")
-    db.commit()
+    try:
+        return _finalize(db, job, actor, adopt, commit, revise)
+    except NumberRefused as exc:
+        if commit:
+            record_refusal(db, exc)
+        raise
+
+
+def _finalize(db, job, actor, adopt, commit, revise):
+    with (numbering.txn(db) if commit else nullcontext()):
+        numbering.sync_legacy(db)
+        key = key_of(job)
+        if not key:
+            key = job["library_key"] = uuid.uuid4().hex
+        held = numbering.number_for_key(db, key)
+        supplied = (job["meta"].get("number") or "").strip()
+        if held:
+            if supplied and supplied != held:
+                raise NumberNotIssued(f"Quotation number {supplied} was not issued for this quotation (it holds {held}). The number cannot be changed.", supplied, key, "number substitution", held)
+            job["meta"]["number"] = held
+        elif supplied:
+            owner = numbering.key_for_number(db, supplied)
+            if owner and owner != key:
+                raise NumberRefused(f"Quotation number {supplied} is already used by another saved quotation.", supplied, key, "number already issued to another quotation", owner)
+            if not adopt:
+                raise NumberNotIssued(f"Quotation number {supplied} was not issued by QuoteMaster for this quotation. Clear the number to receive the next one, or confirm that you are carrying an existing number over.", supplied, key, "number not issued by QuoteMaster", "")
+            numbering.record(db, "adopted", supplied, key, int(job.get("revision", 1)), actor, {"note": "number carried over by the operator"})
+        else:
+            n = next_number(db)
+            if n is None:
+                raise NeedBaseline("QuoteMaster does not know the last quotation number you used. Enter it once, for example MIQS62889.")
+            job["meta"]["number"] = n
+            numbering.record(db, "issued", n, key, int(job.get("revision", 1)), actor, {})
+        number = job["meta"]["number"]
+        clash = db.execute("SELECT quote_key FROM quote_library WHERE number=? AND quote_key<>?", (number, key)).fetchone()
+        if clash:
+            raise NumberRefused(f"Quotation number {number} is already used by another saved quotation.", number, key, "number already used by another saved quotation", clash["quote_key"])
+        row = db.execute("SELECT status, revision, job_json, number FROM quote_library WHERE quote_key=?", (key,)).fetchone()
+        if revise and row and row["status"] == "final" and row["job_json"]:
+            old = json.loads(row["job_json"])
+            if _material(old) != _material(job) and int(job.get("revision", 1)) <= row["revision"]:
+                _archive_revision(db, key, row, "final version before revision")
+                job["revision"] = row["revision"] + 1
+                numbering.record(db, "revision", number, key, job["revision"], actor, {"from": row["revision"]})
+        _upsert(db, job, "final")
     return job
+
+
+def record_refusal(db, exc):
+    """Write a refused number operation to the ledger. Call after the failed transaction has been rolled back (it must survive the rollback)."""
+    ref = getattr(exc, "refusal", None)
+    if ref:
+        number, key, why, other = ref
+        numbering.record_now(db, "rejected", number, key, None, "", {"reason": why, "other": other})
+
+
+# ------------------------------------------------------------------ export state (recovery)
+def begin_export(db, job, actor=""):
+    """Mark a released quotation as 'export pending' (same transaction as the release). Restart recovery finds anything left pending."""
+    key = key_of(job)
+    prior = db.execute("SELECT export_state FROM quote_library WHERE quote_key=?", (key,)).fetchone()
+    if prior and prior["export_state"] == "done":
+        numbering.record(db, "reexport", job["meta"]["number"], key, int(job.get("revision", 1)), actor, {})
+    db.execute("UPDATE quote_library SET export_state='pending', export_error=NULL WHERE quote_key=?", (key,))
+    numbering.record(db, "export_pending", job["meta"]["number"], key, int(job.get("revision", 1)), actor, {})
 
 
 def mark_exported(db, job, formats):
     key = key_of(job)
-    db.execute("UPDATE quote_library SET formats=?, exported_at=? WHERE quote_key=?", (",".join(formats), _now(), key))
-    db.commit()
+    with numbering.txn(db):
+        db.execute("UPDATE quote_library SET formats=?, exported_at=?, export_state='done', export_error=NULL WHERE quote_key=?", (",".join(formats), _now(), key))
+        numbering.record(db, "export_done", job["meta"].get("number", ""), key, int(job.get("revision", 1)), "", {"formats": list(formats)})
+
+
+def mark_export_failed(db, job, error):
+    key = key_of(job)
+    with numbering.txn(db):
+        db.execute("UPDATE quote_library SET export_state='failed', export_error=? WHERE quote_key=?", (str(error)[:500], key))
+        numbering.record(db, "export_failed", job["meta"].get("number", ""), key, int(job.get("revision", 1)), "", {"error": str(error)[:500]})
+
+
+def pending_exports(db):
+    """Quotations that were released but whose files were never confirmed written (crash, power loss, full disk)."""
+    return [dict(r) for r in db.execute("SELECT quote_key, number, customer, revision, export_state, export_error, updated_at FROM quote_library "
+                                        "WHERE status='final' AND export_state IN ('pending','failed') ORDER BY id")]
 
 
 # ------------------------------------------------------------------ read

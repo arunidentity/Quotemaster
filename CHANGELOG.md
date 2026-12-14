@@ -1,5 +1,19 @@
 # QuoteMaster changelog
 
+## 2.5.0 - January 2027 release (development, branch release/2.5.0-demo) - Phase 1: engineering corrections
+**Fixed**
+- Releasing a quotation is now one database transaction: MIQS number issue, approval, FINAL status and "export pending" commit together or not at all. A failed approval no longer leaves a FINAL row or a burned number, and the caller's quotation is restored exactly.
+- MIQS issue is atomic (`BEGIN IMMEDIATE`): two windows, processes or computers on one database can no longer be given the same number; the same quotation finalised twice gets one number.
+- A number can only be changed by the ledger: a different number in an edited job is refused (and logged) on save and on release; a typed-in number is refused unless the operator knowingly adopts it.
+- Editing a released quotation and releasing it again archives the previous version and raises the revision even when no autosave happened in between; re-export keeps number and revision.
+- Word / PDF / Excel files are written to a hidden staging folder and moved into place only when all succeed: an interrupted export never leaves a truncated file or replaces a good earlier one.
+- Interrupted or failed exports are remembered (`export_state`) and finished with the same number after a restart (`finish.recover`, `finish.resume_export`).
+- Tkinter "invalid command name ... _autosave_tick / _recalc_now" errors: every pending `after()` callback is cancelled when the window closes or is destroyed.
+
+**Added**
+- Migration 008: append-only, hash-chained `numbering_ledger` (issued, adopted, legacy, released, revision, reexport, export_pending/done/failed, rejected, baseline). Numbers that pre-date it are registered as `legacy` automatically. Database triggers forbid update and delete.
+- Database connections wait up to 30 s for another window's write lock.
+
 ## 2.4.3 - Offline Opportunity Radar (development)
 **Added**
 - A local Radar view for customer reactivation, dropped customer-product history, exact-code stock selling signals and open-PO follow-up.

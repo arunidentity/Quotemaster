@@ -123,7 +123,7 @@ class LibraryTests(unittest.TestCase):
         c = mem()
         job = synthetic_job()
         job["meta"]["number"] = "MIQS70001"
-        library.finalize(c, job)
+        library.finalize(c, job, adopt=True)                                   # an existing number carried over knowingly
         job["meta"]["footer"] = "CHANGED"
         library.save_draft(c, job)
         self.assertEqual(job["revision"], 2)

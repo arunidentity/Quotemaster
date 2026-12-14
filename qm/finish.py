@@ -4,9 +4,11 @@
                      -> PDF / Word / Excel written to the folder the user chose -> archived as QUOTED history
     RED findings     -> nothing is released and NO number is used; the user gets a plain list, and may still save a DRAFT-labelled copy.
 Pure logic (no Tk) so it is unit-tested."""
+from copy import deepcopy
 from pathlib import Path
 
-from . import exports, library, paths, release
+from . import exports, library, numbering, paths, release
+from . import workflow as wf
 from .workflow import GateError
 
 
@@ -29,9 +31,13 @@ def problems(job, policy=None):
     return [release.plain(f) for f in chk["red"]], chk
 
 
-def run(db, job, folder, formats=exports.FORMATS, actor="", role="commercial_approver", report_dir=None, policy=None, draft_copy=False, baseline=None):
-    """Returns {'files', 'number', 'draft', 'light', 'notes'}. Raises Blocked, library.NeedBaseline or GateError.
-    draft_copy=True saves DRAFT-labelled files without a number (used when the user accepts a copy while problems remain)."""
+def run(db, job, folder, formats=exports.FORMATS, actor="", role="commercial_approver", report_dir=None, policy=None, draft_copy=False, baseline=None, adopt_number=False):
+    """Returns {'files', 'number', 'draft', 'light', 'notes'}. Raises Blocked, library.NeedBaseline, library.NumberRefused or GateError.
+    draft_copy=True saves DRAFT-labelled files without a number (used when the user accepts a copy while problems remain).
+
+    Transactional order (V2.5.0): number issue + approval + FINAL + 'export pending' commit together or not at all. If approval
+    fails the database and the job are exactly as before (no number burned). Files are written afterwards; if that is interrupted the
+    quotation stays 'export pending' and recover() / resume_export() finish it with the SAME number."""
     report_dir = report_dir or paths.reports_dir()      # the internal cost / margin report never goes into the customer's folder
     formats = tuple(f for f in exports.FORMATS if f in formats)
     if not formats:
@@ -46,16 +52,30 @@ def run(db, job, folder, formats=exports.FORMATS, actor="", role="commercial_app
         return {"files": res["files"], "number": job["meta"].get("number", ""), "draft": True, "light": chk["light"], "notes": notes + ["Saved as a DRAFT copy. No quotation number was used."]}
     if baseline:
         library.set_baseline(db, baseline)
-    had = (job["meta"].get("number") or "").strip()
-    library.finalize(db, job)                      # may raise NeedBaseline (nothing has been changed yet)
+    snapshot = deepcopy(job)
     try:
-        release.release(job, actor, role, policy)
-    except GateError:
-        if not had:
-            job["meta"]["number"] = ""             # do not keep a number for a quotation that was not released
+        with numbering.txn(db):
+            library.finalize(db, job, actor, adopt_number, commit=False)        # may raise NeedBaseline / NumberRefused
+            release.release(job, actor, role, policy)                           # may raise GateError -> everything above is rolled back
+            library.finalize(db, job, actor, False, commit=False, revise=False)  # store the released version
+            numbering.record(db, "released", job["meta"]["number"], library.key_of(job), int(job.get("revision", 1)), actor.strip(),
+                             {"snapshot_hash": (job.get("workflow") or {}).get("snapshot_hash")})
+            library.begin_export(db, job, actor)
+    except BaseException as exc:
+        job.clear()
+        job.update(snapshot)                                                    # the caller's job is exactly as it was
+        if isinstance(exc, library.NumberRefused):
+            library.record_refusal(db, exc)
         raise
-    library.finalize(db, job)                      # store the released version
-    res = exports.save_formats(job, folder, formats, report_dir=report_dir, policy=policy)
+    return _write_files(db, job, folder, formats, report_dir, policy, chk, notes)
+
+
+def _write_files(db, job, folder, formats, report_dir, policy, chk, notes):
+    try:
+        res = exports.save_formats(job, folder, formats, report_dir=report_dir, policy=policy)
+    except BaseException as exc:
+        library.mark_export_failed(db, job, exc)
+        raise
     library.mark_exported(db, job, sorted(res["files"]))
     try:
         from . import crosswalk
@@ -63,3 +83,25 @@ def run(db, job, folder, formats=exports.FORMATS, actor="", role="commercial_app
     except Exception:
         notes.append("The quotation was saved but could not be added to price history.")
     return {"files": res["files"], "number": job["meta"]["number"], "draft": bool(res["label"]), "light": chk["light"], "notes": notes}
+
+
+def resume_export(db, key, folder, formats=exports.FORMATS, report_dir=None, policy=None):
+    """Finish an interrupted or failed export. Re-uses the number already issued; never issues a new one."""
+    job = library.load_job(db, key)
+    if wf.effective_state(job) != "FINAL" or not (job.get("meta", {}).get("number") or "").strip():
+        raise GateError("This quotation was not released, so there is nothing to finish exporting.")
+    row = library.get(db, key)
+    if row["status"] != "final":
+        raise GateError("This quotation has been edited since it was released; release it again to export it.")
+    formats = tuple(f for f in exports.FORMATS if f in formats) or exports.FORMATS
+    with numbering.txn(db):
+        library.begin_export(db, job)
+    chk = release.check(job, policy)
+    return _write_files(db, job, folder, formats, report_dir or paths.reports_dir(), policy, chk, [])
+
+
+def recover(db):
+    """Run when the application starts. Brings pre-ledger numbers under the ledger, verifies the chain and lists exports to finish."""
+    with numbering.txn(db):
+        adopted = numbering.sync_legacy(db)
+    return {"pending_exports": library.pending_exports(db), "ledger": numbering.verify(db), "legacy_numbers_registered": adopted}

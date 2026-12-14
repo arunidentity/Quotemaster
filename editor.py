@@ -79,6 +79,8 @@ class Editor:
         self.page = None
         self.collapsed = False
         self._resize_job = None
+        self._autosave_id = None
+        self._closing = False
         self._offer_seen = set()
         root.protocol("WM_DELETE_WINDOW", self.close)
         root.columnconfigure(1, weight=1)
@@ -132,7 +134,8 @@ class Editor:
         self.show_home()
         self.restyle_pages()
         root.bind("<Configure>", self._on_resize, add="+")
-        root.after(30000, self._autosave_tick)
+        root.bind("<Destroy>", self._on_root_destroy, add="+")
+        self._autosave_id = root.after(30000, self._autosave_tick)
 
     # ------------------------------------------------------------------ shell
     def restyle_pages(self):
@@ -224,7 +227,7 @@ class Editor:
                 page.refresh()
 
     def _on_resize(self, event):
-        if event.widget is not self.root:
+        if event.widget is not self.root or self._closing:
             return
         if self._resize_job:
             self.root.after_cancel(self._resize_job)
@@ -467,11 +470,34 @@ class Editor:
             return False
 
     def _autosave_tick(self):
+        self._autosave_id = None
+        if self._closing:
+            return
         try:
             if self.page == "quote" and self.autosave():
                 self.status.set("Draft saved automatically")
         finally:
-            self.root.after(30000, self._autosave_tick)
+            if not self._closing:
+                try:
+                    self._autosave_id = self.root.after(30000, self._autosave_tick)
+                except tk.TclError:
+                    pass
+
+    def _cancel_timers(self):
+        """Cancel every pending after() callback so none fires into a destroyed window (Tcl 'invalid command name' errors)."""
+        self._closing = True
+        for attr in ("_autosave_id", "_recalc", "_resize_job"):
+            ident = getattr(self, attr, None)
+            setattr(self, attr, None)
+            if ident:
+                try:
+                    self.root.after_cancel(ident)
+                except tk.TclError:
+                    pass
+
+    def _on_root_destroy(self, event):
+        if event.widget is self.root:
+            self._cancel_timers()
 
     def identify_pending(self):
         """Check the lines against stock, sales and quotation history the first time they are needed (suggestions only; nothing is priced)."""
@@ -794,6 +820,8 @@ class Editor:
 
     def _recalc_now(self):
         self._recalc = None
+        if self._closing:
+            return
         try:
             self.commit_row()
             self.update_totals()
@@ -940,6 +968,7 @@ class Editor:
     def close(self):
         self.autosave()
         if self.replace_ok():
+            self._cancel_timers()
             self.root.destroy()
 
     def open_file(self):
