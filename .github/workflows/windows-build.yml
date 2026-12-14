@@ -50,7 +50,7 @@ jobs:
       - name: Unit + integration tests (source)
         shell: pwsh
         run: |
-          if (Test-Path "C:\Program Files\LibreOffice\program\soffice.exe") { $env:PATH = "C:\Program Files\LibreOffice\program;" + $env:PATH }   # this step only: the installed-app tests below run on a clean machine without LibreOffice
+          if (Test-Path "C:\Program Files\LibreOffice\program\soffice.exe") { $env:PATH = $env:PATH + ";C:\Program Files\LibreOffice\program" }   # appended (LibreOffice ships its own python.exe that must not shadow ours); this step only: the installed-app tests below run on a clean machine without LibreOffice
           python -W ignore -m unittest discover -s tests -t . -v 2>&1 | Tee-Object logs\unittest.log
           if ($LASTEXITCODE -ne 0) { throw "tests failed" }
       - name: Reconciliation on synthetic data (audit figures)
