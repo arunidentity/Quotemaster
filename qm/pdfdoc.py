@@ -22,6 +22,7 @@ from reportlab.platypus import BaseDocTemplate, Frame, Image, KeepTogether, Page
 from xml.sax.saxutils import escape
 
 from . import docengine as DE
+from . import docmeta as DM
 from .calc import compute
 from .money import fmt, fmt_qty
 from .workflow import release_label
@@ -138,11 +139,8 @@ def build(job, out_path, label=None, asset=DE.ASSET):
     reg, bold = fonts()
     media = _media(asset)
     groups = {g["key"]: g for g in job.get("groups", [])}
-    short = (meta.get("footer") or "").strip()
+    short = DM.footer_short(meta)
     num = (meta.get("number") or "").strip()
-    if num and num.lower() in short.lower():                       # the footer never carries the quotation number
-        import re
-        short = re.sub(re.escape(num), "", short, flags=re.I).strip(" /-")
 
     def first_page(c, d):
         c.saveState()
@@ -183,8 +181,11 @@ def build(job, out_path, label=None, asset=DE.ASSET):
     att = (meta.get("attention") or "").strip()
     if att:
         left.append(_p(att if att.lower().startswith("attn") else "Attn: " + att, S["bold"]))
-    right = [_p("QUOTE DETAILS", S["orange"]), _p("Date: " + (meta.get("date") or "[DATE PENDING]"), S["bold"]),
-             _p("Quotation No.: " + (meta.get("number") or "[REFERENCE PENDING]"), S["bold"])]
+    if (meta.get("details_order") or "number_first") == "legacy_date_first":
+        right = [_p("QUOTE DETAILS", S["orange"]), _p("Date: " + (meta.get("date") or "[DATE PENDING]"), S["bold"]),
+                 _p("Quotation No.: " + DM.display_number(meta), S["bold"])]
+    else:
+        right = [_p("QUOTE DETAILS", S["orange"]), _p(DM.display_number(meta), S["bold"]), _p("Date: " + (meta.get("date") or "[DATE PENDING]"), S["bold"])]
     if meta.get("rfq_ref"):
         right.append(_p("RFQ: " + meta["rfq_ref"], S["bold"]))
     right.append(_p("TRN: " + (meta.get("trn") or "[TO BE CONFIRMED]"), S["bold"]))
@@ -203,7 +204,7 @@ def build(job, out_path, label=None, asset=DE.ASSET):
     cols = DE.COLS_LONG_UOM if any(len((ln["item"].get("uom") or "").strip()) > 4 for ln in calc["lines"]) else DE.COLS
     tot = sum(cols)
     widths = [CONTENT_W * c / tot for c in cols]
-    hdr = [(meta.get("rfq_header") or "RFQ NO.")] + list(DE.HEADERS[1:])
+    hdr = [DM.header_label(meta)] + list(DE.HEADERS[1:])
     rows = [[_p(h, S["headl"] if i == 3 else S["head"]) for i, h in enumerate(hdr)]]
     style = [("BACKGROUND", (0, 0), (-1, 0), NAVY), ("GRID", (0, 0), (-1, -1), 1.0, EDGE), ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
              ("VALIGN", (3, 1), (3, -1), "TOP"), ("TOPPADDING", (0, 0), (-1, -1), 3), ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
@@ -232,15 +233,19 @@ def build(job, out_path, label=None, asset=DE.ASSET):
     m, vat = calc["main"], calc["vat_rate"]
     vtxt = f"{vat.normalize():f}" if vat is not None else None
     story.append(Spacer(1, 2.5 * mm))
-    sumblock = [Paragraph(("%02d  /  " % (len(groups) + 1) if groups else "") + "COMMERCIAL SUMMARY", S["orange"]), Spacer(1, 1.5 * mm)]
+    vat_only = DM.totals_mode(meta) == "vat_note"
+    sumblock = ([Paragraph(DM.vat_note(calc), ParagraphStyle("vn", parent=S["orange"], alignment=TA_CENTER, fontSize=11))] if vat_only else
+                [Paragraph(("%02d  /  " % (len(groups) + 1) if groups else "") + "COMMERCIAL SUMMARY", S["orange"]), Spacer(1, 1.5 * mm)])
     srows = [[_p("Subtotal (AED)", S["navy"]), _p(fmt(m["subtotal"]) or "Pending", S["r"])],
              [_p(f"VAT ({vtxt}%)" if vtxt is not None else "VAT (rate pending)", S["navy"]), _p(fmt(m["vat"]) or "Pending", S["r"])],
-             [_p("Total including VAT (AED)", S["navy"]), _p(fmt(m["total"]) or "Pending", S["r"])]]
+             [_p("Total including VAT (AED)", S["head"] if False else ParagraphStyle("tw", parent=S["bold"], textColor=colors.white)),
+              _p(fmt(m["total"]) or "Pending", ParagraphStyle("tr", parent=S["r"], textColor=colors.white))]]
     st_ = Table(srows, colWidths=[CONTENT_W / 2] * 2)
     st_.setStyle(TableStyle([("BOX", (0, 0), (-1, -1), 1.1, INK), ("INNERGRID", (0, 0), (-1, -1), 1.1, INK), ("BACKGROUND", (0, 0), (0, -1), PALE),
-                             ("BACKGROUND", (1, 2), (1, 2), CREAM), ("TOPPADDING", (0, 0), (-1, -1), 2), ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
+                             ("BACKGROUND", (0, 2), (-1, 2), NAVY), ("TOPPADDING", (0, 0), (-1, -1), 2), ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
                              ("LEFTPADDING", (0, 0), (-1, -1), 7), ("RIGHTPADDING", (0, 0), (-1, -1), 7)]))
-    sumblock.append(st_)
+    if not vat_only:
+        sumblock.append(st_)
     if calc["alternatives"]:
         sumblock += [Spacer(1, 1.5 * mm), _p("This summary reflects the MAIN OFFER only. " + ("The alternative offer is" if len(calc["alternatives"]) == 1 else "Alternative offers are")
                                               + " priced separately and " + ("is" if len(calc["alternatives"]) == 1 else "are") + " not included in these totals.", S["small"])]

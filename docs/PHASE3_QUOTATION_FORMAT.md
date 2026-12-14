@@ -30,3 +30,14 @@ The five approved .docx files are real customer quotations and are **kept outsid
 | Sign-off | Kind regards, name, GSM, MiLAB + Al Batha logos, stamp (stamp on last page) | same; stamp image supplied by branding assets | matches |
 
 Nothing above has been changed in code yet: these are layout and wording decisions on approved documents, so I am listing them for the owner rather than silently altering the approved output.
+
+
+## Changes made after the comparison (owner approved 14 Dec 2026)
+All seven differences were implemented in the Word, PDF and Excel writers (`qm/docmeta.py` holds the shared rules):
+1. Quote details: `MIQS<no>/<yy>/<initials>` first, then `Date:` and `TRN:`; no "Quotation No." label. `<yy>` is the quotation date's year; `<initials>` are the preparer's initials (display name, e.g. Arun Vijayan -> AV), recorded when the quotation is submitted or released. Without accounts (single-user mode) `AV` is used. The stored number, ledger and history are unchanged. Old order available as `details_order = legacy_date_first`.
+2. New quotations open with "Thank you for your enquiry. We are pleased to submit our quotation as follows." Existing saved quotations keep their wording.
+3. Terms table already showed Supplier / Freight / Country of origin only when filled; unchanged, so they stay hidden unless the user fills them.
+4. Total row is navy with white text. Setting "Totals" to `vat_note` replaces the summary table by "VAT of 5% WILL BE APPLICABLE TO ABOVE PRICES" (Word and PDF; the Excel working copy always keeps its live summary).
+5. Footer reads `MILAB SCIENTIFIC / <customer short name> <project>`; never the number.
+6. First column heading is selectable: `RFQ NO.` (default) or `ITEM` (More details > "First column heading").
+Tests: 8 new in `tests/test_v250_format.py`. Visual check of regenerated samples against the references: page 1 layout now matches in structure; pixel comparison in real Word is still pending.

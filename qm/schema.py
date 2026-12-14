@@ -9,7 +9,7 @@ ROLES = ("main", "alternative")
 STATES = ("DRAFT", "REVIEW", "APPROVED", "FINAL")
 
 V2_META_DEFAULTS = {"subject": "", "title": "", "rfq_ref": "", "rfq_header": "RFQ NO.",
-                    "details_order": "date_first", "show_subject": "auto"}
+                    "details_order": "number_first", "show_subject": "auto"}
 
 
 def new_workflow():
@@ -72,7 +72,7 @@ def new_job():
     """A new V2 quotation (Family-B layout). Standing signatory/TRN defaults come from V1.1's blank()."""
     from .legacy_v11 import blank
     j = blank()
-    j["meta"]["intro"] = "Thank you for your enquiry. Please find below our offer."
+    j["meta"]["intro"] = "Thank you for your enquiry. We are pleased to submit our quotation as follows."
     j["schema_version"] = SCHEMA_VERSION
     j["layout"] = "family_b"
     return migrate_job(j)

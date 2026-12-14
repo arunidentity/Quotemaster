@@ -14,6 +14,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 
 from xml.dom import minidom
 
+from . import docmeta as DM
 from .calc import compute
 from .money import fmt, fmt_qty
 from .workflow import release_label
@@ -167,11 +168,12 @@ def _header_row(first, COLS=COLS):
     return _tr(cells, header=True)
 
 
-def _two_col_row(label, value, summary=False, fill=None):
+def _two_col_row(label, value, summary=False, fill=None, white=False):
     """Terms rows: bold black value, left aligned. Summary rows: bold navy value, right aligned, optional fill."""
     kb = _B("000000", 10)
-    val = _p(_run(value, True, NAVY if summary else "000000"), jc="right" if summary else None)
-    return _tr([_tc(5233, [_p(_run(label, True, NAVY))], fill="F5F8FA", borders=kb, mar=(55, 110, 55, 110)),
+    val = _p(_run(value, True, "FFFFFF" if white else NAVY if summary else "000000"), jc="right" if summary else None)
+    lab = _p(_run(label, True, "FFFFFF" if white else NAVY))
+    return _tr([_tc(5233, [lab], fill=NAVY if white else "F5F8FA", borders=kb, mar=(55, 110, 55, 110)),
                 _tc(5233, [val], fill=fill, borders=kb, mar=(55, 110, 55, 110))])
 
 
@@ -196,11 +198,11 @@ def _box(meta, variant):
         att = att if att.lower().startswith("attn") else "Attn: " + att
         left.append(_p(_run(att, True, "000000", sz), sz=sz))
     right = [_p(_run("QUOTE DETAILS", True, ORANGE, sz), after=40, sz=sz)]
-    num, date = meta.get("number") or "[REFERENCE PENDING]", meta.get("date") or "[DATE PENDING]"
-    if variant == "number_first":
-        seq = [num, f"Date: {date}"]
-    else:
+    num, date = DM.display_number(meta), meta.get("date") or "[DATE PENDING]"
+    if variant == "legacy_date_first":                       # legacy order, kept for quotations that ask for it explicitly
         seq = [f"Date: {date}", f"Quotation No.: {num}"]
+    else:
+        seq = [num, f"Date: {date}"]
     if meta.get("rfq_ref"):
         seq.append(f"RFQ: {meta['rfq_ref']}")
     seq.append(f"TRN: {meta.get('trn') or '[TO BE CONFIRMED]'}")
@@ -275,7 +277,7 @@ def build(job, out_path, label=None, asset=ASSET):
     else:
         title_p.removeChild(runs[1])
     # --- box
-    replace(box_t, _box(meta, meta.get("details_order", "date_first")))
+    replace(box_t, _box(meta, meta.get("details_order") or "number_first"))
     # --- subject / intro
     if meta.get("subject") and meta.get("show_subject", "auto") != "no":
         _set(_first_t(_kids(subj_p, "w:r")[1]), meta["subject"])
@@ -287,7 +289,7 @@ def build(job, out_path, label=None, asset=ASSET):
         body.removeChild(intro_p)
     # --- schedule
     cols = COLS_LONG_UOM if any(len((ln["item"].get("uom") or "").strip()) > 4 for ln in calc["lines"]) else COLS
-    rows = [_header_row(meta.get("rfq_header") or "RFQ NO.", cols)]
+    rows = [_header_row(DM.header_label(meta), cols)]
     cur = None
     for ln in calc["lines"]:
         g = ln["item"].get("group", "")
@@ -305,10 +307,14 @@ def build(job, out_path, label=None, asset=ASSET):
     m = calc["main"]
     vat = calc["vat_rate"]
     vtxt = f"{vat.normalize():f}" if vat is not None else None
-    srows = [_two_col_row("Subtotal (AED)", fmt(m["subtotal"]) or "Pending", summary=True),
-             _two_col_row(f"VAT ({vtxt}%)" if vtxt is not None else "VAT (rate pending)", fmt(m["vat"]) or "Pending", summary=True),
-             _two_col_row("Total including VAT (AED)", fmt(m["total"]) or "Pending", summary=True, fill="FDF1E5")]
-    sum_new = replace(sum_t, _table(srows, (5233, 5233)))
+    if DM.totals_mode(meta) == "vat_note":            # price-list quotation: one line instead of the summary table
+        body.removeChild(sum_t)
+        sum_new = replace(sumh_p, _x(_p(_run(DM.vat_note(calc), True, ORANGE, 24), jc="center", before=80, after=60, sz=24)))
+    else:
+        srows = [_two_col_row("Subtotal (AED)", fmt(m["subtotal"]) or "Pending", summary=True),
+                 _two_col_row(f"VAT ({vtxt}%)" if vtxt is not None else "VAT (rate pending)", fmt(m["vat"]) or "Pending", summary=True),
+                 _two_col_row("Total including VAT (AED)", fmt(m["total"]) or "Pending", summary=True, fill=NAVY, white=True)]
+        sum_new = replace(sum_t, _table(srows, (5233, 5233)))
     if calc["alternatives"]:
         note = ("This summary reflects the MAIN OFFER only. The alternative offer is priced separately and is not included in these totals."
                 if len(calc["alternatives"]) == 1 else
@@ -328,10 +334,8 @@ def build(job, out_path, label=None, asset=ASSET):
     if simple and _desc_line_estimate(calc) <= COMPACT_MAX_DESC_LINES:
         _compact_tail(doc, sumh_p, termh_p, kids[9:15])
     # --- footer short name: never the quotation number
-    short = (meta.get("footer") or "").strip()
+    short = DM.footer_short(meta)
     num = (meta.get("number") or "").strip()
-    if num and num.lower() in short.lower():
-        short = re.sub(re.escape(num), "", short, flags=re.I).strip(" /-")
     for name in ("word/footer1.xml", "word/footer2.xml"):
         f = minidom.parseString(parts[name])
         for t in f.getElementsByTagName("w:t"):

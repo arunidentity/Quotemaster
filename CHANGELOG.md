@@ -138,3 +138,7 @@
 
 ## 2.1.0
 Installer packaging, backup/restore, release gates, audit trail (see `docs/CHANGES_FROM_V2_0.md`).
+
+## 2.5.0 - Phase 3 format alignment
+- Documents show `MIQS<no>/<yy>/<preparer initials>` first in the quote details box (display only; stored number unchanged).
+- Navy total row; optional "VAT ... WILL BE APPLICABLE TO ABOVE PRICES" line; footer carries customer and project short names; selectable ITEM / RFQ NO. heading; new default opening sentence.

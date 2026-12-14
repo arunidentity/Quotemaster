@@ -103,3 +103,84 @@ def doc_xml_label(job, label):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ApprovedReferenceFormat(unittest.TestCase):
+    """Changes made after comparing with the owner-approved quotations (14 Dec 2026)."""
+
+    def job(self, **meta):
+        j = S.base()
+        j["meta"].update({"number": "MIQS62700", "date": "05 November 2026", "title": "Legionella", "footer": "ACES"})
+        j["meta"].update(meta)
+        return j
+
+    def test_number_first_with_year_and_preparer_initials_and_no_label(self):
+        t = text(doc_xml(self.job(prepared_initials="RK")))
+        self.assertIn("MIQS62700/26/RK", t)
+        self.assertNotIn("Quotation No.", t)
+        self.assertNotIn("Please find below our offer", "")
+        self.assertLess(t.index("MIQS62700/26/RK"), t.index("Date: 05 November 2026"))
+
+    def test_initials_come_from_the_preparers_display_name(self):
+        from qm import docmeta
+        self.assertEqual(docmeta.initials_of("Arun Vijayan"), "AV")
+        self.assertEqual(docmeta.initials_of("raja swaminathan"), "RS")
+        self.assertEqual(docmeta.initials_of("Mary Ann Smith"), "MS")
+        self.assertEqual(docmeta.initials_of("arun.vijayan"), "AV")
+        job = self.job()
+        docmeta.stamp_initials(job, {"display_name": "Raja Swaminathan", "username": "raja"})
+        self.assertEqual(job["meta"]["prepared_initials"], "RS")
+        self.assertIn("MIQS62700/26/RS", text(doc_xml(job)))
+
+    def test_stored_number_is_untouched_and_a_formatted_number_is_not_doubled(self):
+        from qm import docmeta
+        meta = {"number": "MIQS62700", "date": "2026", "prepared_initials": "AV"}
+        self.assertEqual(docmeta.display_number(meta), "MIQS62700/26/AV")
+        self.assertEqual(meta["number"], "MIQS62700")
+        self.assertEqual(docmeta.display_number({"number": "MIQS62700/26/AV"}), "MIQS62700/26/AV")
+        self.assertEqual(docmeta.display_number({}), "[REFERENCE PENDING]")
+
+    def test_legacy_date_first_order_still_available(self):
+        t = text(doc_xml(self.job(details_order="legacy_date_first")))
+        self.assertIn("Quotation No.: MIQS62700/26/", t)
+
+    def test_navy_total_row_and_vat_note_mode(self):
+        xml = doc_xml(self.job())
+        self.assertRegex(xml, r'w:fill="1A3046"[^§]*?Total including VAT')
+        t = text(doc_xml(self.job(totals_mode="vat_note")))
+        self.assertIn("VAT of 5% WILL BE APPLICABLE TO ABOVE PRICES", t)
+        self.assertNotIn("Total including VAT", t)
+        self.assertNotIn("COMMERCIAL SUMMARY", t)
+        self.assertIn("COMMERCIAL TERMS", t)
+
+    def test_footer_uses_customer_and_project_short_names_never_the_number(self):
+        out = Path(tempfile.mkdtemp()) / "q.docx"
+        build(self.job(), out, label=None)
+        z = zipfile.ZipFile(out)
+        foot = text(z.read("word/footer1.xml").decode("utf-8"))
+        self.assertIn("ACES LEGIONELLA", foot.upper())
+        self.assertNotIn("MIQS62700", foot)
+
+    def test_item_heading_option_and_default_intro(self):
+        t = text(doc_xml(self.job(rfq_header="ITEM")))
+        self.assertRegex(t, r"ITEM\s+UOM\s+QTY")
+        self.assertIn("We are pleased to submit our quotation as follows.", newjob_intro())
+
+    def test_pdf_and_excel_show_the_same_number_and_navy_total(self):
+        from qm import pdfdoc, xlsxdoc
+        import openpyxl
+        d = Path(tempfile.mkdtemp())
+        j = self.job(prepared_initials="AV")
+        xlsxdoc.build(j, d / "q.xlsx", label=None)
+        ws = openpyxl.load_workbook(d / "q.xlsx").active
+        cells = [str(c.value) for row in ws.iter_rows() for c in row if c.value]
+        self.assertIn("MIQS62700/26/AV", cells)
+        self.assertFalse([c for c in cells if c.startswith("Quotation No.")])
+        pdfdoc.build(j, d / "q.pdf", label=None)
+        from pypdf import PdfReader
+        self.assertIn("MIQS62700/26/AV", PdfReader(str(d / "q.pdf")).pages[0].extract_text())
+
+
+def newjob_intro():
+    from qm.schema import new_job
+    return new_job()["meta"]["intro"]

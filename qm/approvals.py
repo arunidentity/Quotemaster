@@ -13,6 +13,7 @@ Rules that can not be bypassed, bulk or not
 import json
 from decimal import Decimal
 
+from . import docmeta
 from . import accounts, activity, finish, library, numbering, release
 from .calc import compute
 from .money import fmt
@@ -58,6 +59,7 @@ def submit(db, user, job, policy=None):
     red, _ = finish.problems(job, policy)
     if red:
         raise ApprovalError("Fix these before submitting:\n- " + "\n- ".join(red[:8]))
+    docmeta.stamp_initials(job, user, overwrite=True)
     with numbering.txn(db):
         key = library.key_of(job) or None
         row = db.execute("SELECT status, submit_state FROM quote_library WHERE quote_key=?", (key,)).fetchone() if key else None

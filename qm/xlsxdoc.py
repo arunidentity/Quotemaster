@@ -13,6 +13,7 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
 from . import docengine as DE
+from . import docmeta as DM
 from .calc import compute
 from .money import fmt_qty
 from .workflow import release_label
@@ -56,7 +57,10 @@ def build(job, out_path, label=None):
     att = (meta.get("attention") or "").strip()
     if att:
         left.append(att if att.lower().startswith("attn") else "Attn: " + att)
-    right = ["QUOTE DETAILS", "Date: " + (meta.get("date") or "[DATE PENDING]"), "Quotation No.: " + (meta.get("number") or "[REFERENCE PENDING]")]
+    if (meta.get("details_order") or "number_first") == "legacy_date_first":
+        right = ["QUOTE DETAILS", "Date: " + (meta.get("date") or "[DATE PENDING]"), "Quotation No.: " + DM.display_number(meta)]
+    else:
+        right = ["QUOTE DETAILS", DM.display_number(meta), "Date: " + (meta.get("date") or "[DATE PENDING]")]
     if meta.get("rfq_ref"):
         right.append("RFQ: " + meta["rfq_ref"])
     right.append("TRN: " + (meta.get("trn") or "[TO BE CONFIRMED]"))
@@ -86,7 +90,7 @@ def build(job, out_path, label=None):
     # --- schedule
     hdr = r
     for i, h in enumerate(COLS, 1):
-        c = ws.cell(r, i, (meta.get("rfq_header") or "RFQ NO.") if i == 1 else h)
+        c = ws.cell(r, i, DM.header_label(meta) if i == 1 else h)
         c.font = Font(name="Calibri", size=10, bold=True, color="FFFFFF")
         c.fill = HEAD_FILL
         c.border = BOX
@@ -146,13 +150,13 @@ def build(job, out_path, label=None):
     for i, lab in enumerate(labels):
         rr = r + i
         ws.merge_cells(start_row=rr, start_column=1, end_row=rr, end_column=7)
-        ws.cell(rr, 1, lab).font = Font(name="Calibri", size=11, bold=True, color=NAVY)
+        ws.cell(rr, 1, lab).font = Font(name="Calibri", size=11, bold=True, color="FFFFFF" if i == 2 else NAVY)
         ws.merge_cells(start_row=rr, start_column=8, end_row=rr, end_column=9)
         for col in range(1, 10):
             ws.cell(rr, col).border = BOX
-            ws.cell(rr, col).fill = CREAM if i == 2 else PALE if col <= 7 else PatternFill()
+            ws.cell(rr, col).fill = PatternFill("solid", fgColor=NAVY) if i == 2 else PALE if col <= 7 else PatternFill()
         v = ws.cell(rr, 8)
-        v.font = Font(name="Calibri", size=11, bold=True, color=NAVY)
+        v.font = Font(name="Calibri", size=11, bold=True, color="FFFFFF" if i == 2 else NAVY)
         v.alignment = Alignment(horizontal="right")
         v.number_format = MONEY
     if complete:
@@ -194,10 +198,8 @@ def build(job, out_path, label=None):
     ws.cell(r + 3, 1, meta.get("sign_detail") or "").font = Font(name="Calibri", size=11, bold=True, color=ORANGE)
     end = r + 3
     # --- print setup
-    short = (meta.get("footer") or "").strip()
+    short = DM.footer_short(meta)
     num = (meta.get("number") or "").strip()
-    if num and num.lower() in short.lower():
-        short = re.sub(re.escape(num), "", short, flags=re.I).strip(" /-")
     ws.print_area = f"A1:I{end}"
     ws.print_title_rows = f"{hdr}:{hdr}"
     ws.page_setup.paperSize = ws.PAPERSIZE_A4

@@ -7,6 +7,7 @@ Pure logic (no Tk) so it is unit-tested."""
 from copy import deepcopy
 from pathlib import Path
 
+from . import docmeta
 from . import accounts, exports, library, numbering, paths, release
 from . import workflow as wf
 from .workflow import GateError
@@ -47,6 +48,7 @@ def run(db, job, folder, formats=exports.FORMATS, actor="", role="commercial_app
         accounts.require(db, user, "release")           # a Coordinator / Sales Engineer submits for approval; only a Manager / Administrator releases
         if user:
             actor, role = user["display_name"], "commercial_approver"
+            docmeta.stamp_initials(job, user)
     red, chk = problems(job, policy)
     if red and not draft_copy:
         raise Blocked(red)

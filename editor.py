@@ -52,7 +52,7 @@ STATUS_TAG = {"VERIFIED": "ok", "PROBABLE": "warn", "SUGGESTION": "warn", "NOT F
 QUOTE_FIELDS = (("number", "Quotation number (issued automatically)"), ("date", "Quotation date"), ("rfq_ref", "Customer enquiry reference"), ("validity", "Validity"),
                 ("payment", "Payment terms"), ("delivery", "Delivery terms"), ("vat", "VAT %"))
 MORE_FIELDS = (("trn", "MILAB TRN"), ("footer", "Short customer name for footer"), ("intro", "Opening line"), ("supplier", "Supplier / manufacturer"),
-               ("freight", "Freight / shipping details"), ("warranty", "Warranty"), ("origin", "Country of origin"), ("sign_name", "MILAB contact name"),
+               ("freight", "Freight / shipping details"), ("warranty", "Warranty"), ("origin", "Country of origin"), ("rfq_header", "First column heading (RFQ NO. or ITEM)"), ("totals_mode", "Totals (summary or vat_note)"), ("sign_name", "MILAB contact name"),
                ("sign_detail", "MILAB contact role and phone"))
 
 
