@@ -176,3 +176,20 @@ class AccountsGui(GuiCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DropDowns(GuiCase):
+    def test_totals_and_first_column_heading_are_drop_downs_that_reach_the_document(self):
+        from tkinter import ttk
+        from qm import docmeta
+        self.ed = self.editor()
+        for key, vals in (("rfq_header", ("RFQ NO.", "ITEM")), ("totals_mode", ("summary", "vat note"))):
+            w = self.ed.meta[key]
+            self.assertIsInstance(w.combo, ttk.Combobox)
+            self.assertEqual(tuple(w.combo.cget("values")), vals)
+            self.assertEqual(str(w.combo.cget("state")), "readonly")
+        self.ed.put(self.ed.meta["totals_mode"], "vat note")
+        self.ed.put(self.ed.meta["rfq_header"], "ITEM")
+        self.assertEqual(self.ed.get(self.ed.meta["totals_mode"]), "vat note")
+        self.assertEqual(docmeta.totals_mode({"totals_mode": "vat note"}), "vat_note")
+        self.assertEqual(docmeta.header_label({"rfq_header": "ITEM"}), "ITEM")

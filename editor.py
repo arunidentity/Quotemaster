@@ -51,8 +51,9 @@ FIELD_LABELS = {"title": "Description", "make": "Make", "catalog": "Catalogue nu
 STATUS_TAG = {"VERIFIED": "ok", "PROBABLE": "warn", "SUGGESTION": "warn", "NOT FOUND": "bad", "NO LOCAL DATA": "muted"}
 QUOTE_FIELDS = (("number", "Quotation number (issued automatically)"), ("date", "Quotation date"), ("rfq_ref", "Customer enquiry reference"), ("validity", "Validity"),
                 ("payment", "Payment terms"), ("delivery", "Delivery terms"), ("vat", "VAT %"))
+CHOICE_FIELDS = {"rfq_header": ("RFQ NO.", "ITEM"), "totals_mode": ("summary", "vat note")}   # drop-downs in More details; "vat note" = one VAT line instead of the summary table
 MORE_FIELDS = (("trn", "MILAB TRN"), ("footer", "Short customer name for footer"), ("intro", "Opening line"), ("supplier", "Supplier / manufacturer"),
-               ("freight", "Freight / shipping details"), ("warranty", "Warranty"), ("origin", "Country of origin"), ("rfq_header", "First column heading (RFQ NO. or ITEM)"), ("totals_mode", "Totals (summary or vat_note)"), ("sign_name", "MILAB contact name"),
+               ("freight", "Freight / shipping details"), ("warranty", "Warranty"), ("origin", "Country of origin"), ("rfq_header", "First column heading"), ("totals_mode", "Totals block"), ("sign_name", "MILAB contact name"),
                ("sign_detail", "MILAB contact role and phone"))
 
 
@@ -968,6 +969,15 @@ class Editor:
             if key in multi:
                 w = W.RoundText(field, height=3)
                 w.text.bind("<KeyRelease>", self.changed)
+            elif key in CHOICE_FIELDS:
+                w = W.RoundEntry(field)
+                w.var.trace_add("write", self.changed)
+                cb = ttk.Combobox(field, textvariable=w.var, values=CHOICE_FIELDS[key], state="readonly")
+                cb.pack(fill="x")
+                w.combo = cb
+                w.cell, w.grid_frame = field, frame
+                widgets[key] = w
+                continue
             else:
                 w = W.RoundEntry(field)
                 w.var.trace_add("write", self.changed)
