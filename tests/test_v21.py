@@ -23,10 +23,10 @@ class Home(unittest.TestCase):
 
 class Paths(Home):
     def test_windows_location_is_localappdata_milab_quotemaster(self):
-        b = paths.base_for("nt", {"LOCALAPPDATA": r"C:\Users\Arun\AppData\Local"}, r"C:\Users\Arun")
-        self.assertEqual(str(PureWindowsPath(b)), r"C:\Users\Arun\AppData\Local\MILAB\QuoteMaster")
-        b2 = paths.base_for("nt", {}, r"C:\Users\Arun")
-        self.assertEqual(str(PureWindowsPath(b2)), r"C:\Users\Arun\AppData\Local\MILAB\QuoteMaster")
+        b = paths.base_for("nt", {"LOCALAPPDATA": r"C:\Users\Someone\AppData\Local"}, r"C:\Users\Someone")
+        self.assertEqual(str(PureWindowsPath(b)), r"C:\Users\Someone\AppData\Local\MILAB\QuoteMaster")
+        b2 = paths.base_for("nt", {}, r"C:\Users\Someone")
+        self.assertEqual(str(PureWindowsPath(b2)), r"C:\Users\Someone\AppData\Local\MILAB\QuoteMaster")
 
     def test_data_dir_is_never_inside_the_program_folder(self):
         os.environ.pop("QUOTEMASTER_HOME")

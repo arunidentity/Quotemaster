@@ -158,7 +158,7 @@ class AccountsGui(GuiCase):
         ed.set_user(self.users["cora"])
         ed.show_saved()
         self.root.update()
-        self.assertIn("Returned", ed.saved_page.tree.item(ed.saved_page.tree.get_children()[0], "values")[6])
+        self.assertIn("Returned", ed.saved_page.tree.set(ed.saved_page.tree.get_children()[0], "approval"))
 
     def test_users_page_adds_a_user(self):
         import gui_login

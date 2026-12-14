@@ -1,5 +1,17 @@
 # QuoteMaster changelog
 
+## 2.6.0 - Quotation intelligence, historical memory and safe private-data activation (development build)
+**Fixed**
+- Private-data activation never promoted the Tally customer list into the Customer Master, so the customer dropdown stayed empty. It now does (existing `activate.customers_from_ledger`), inside a staged, verified, recoverable procedure (`qm/activation.py`).
+- Repeating an activation or import wrote duplicate document rows and a duplicate-only batch every time; it is now a true no-op.
+- Historical gross profit: blank, invalid (non-numeric, NaN, infinite), partial, inconsistent, bad-date, non-positive-sales and mixed-currency MI lines, and rolled-back imports, can no longer produce a margin; the reason is shown. Previously SQL `SUM` turned text into 0 and could report 0.0%.
+- A restore could not take its safety copy when the live database was damaged; recovery now moves it aside.
+**Added**
+- Activation: validate-before-extract with size/path/type/ratio limits, preview, explicit currency and snapshot-date confirmation, administrator-only, backup first, staged copy, verification, atomic promotion, journal and start-up recovery, original-document re-linking by SHA-256 after a move or restore.
+- Saved Quotes lists archived historical documents next to editable jobs ("Type" column, archive filter, read-only view, copy-for-new-enquiry) and a visible **History** shortcut.
+- Workflow: real 2.5.0 baseline installer is built from `release/2.5.0-demo` and upgraded (schema 9 to 10); installed-app activation acceptance with a synthetic package; publishing is manual, approval-gated and draft-only.
+- `tools/privacy_scan.py` scans the staged diff / a tree / an archive for private-data shapes.
+
 ## 2.5.0 - Phase 2: sign-in, roles and approval (development)
 **Added**
 - Version corrected to 2.5.0 (application, installer, CI checks). Database schema 9.

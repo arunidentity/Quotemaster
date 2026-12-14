@@ -152,8 +152,10 @@ def _insert_quote(db, doc_id, name, p):
     return qid
 
 
-def import_paths(db, paths, kind="import", folder=None, backup_fn=None, ocr=True, keep_dir=None):
-    """Import a list of files. Returns the batch id. `backup_fn()` is called once before the first write."""
+def import_paths(db, paths, kind="import", folder=None, backup_fn=None, ocr=True, keep_dir=None, record_duplicates=True):
+    """Import a list of files. Returns the batch id. `backup_fn()` is called once before the first write.
+    record_duplicates=False (used by private-data activation): an already-imported file is only counted, no document row is written, and a batch
+    that adds nothing new is removed again - so repeating an activation never grows the tables. Returns None for such a no-op."""
     backup = backup_fn() if backup_fn else None
     cur = db.execute("INSERT INTO hist_batches(kind,started_at,folder,backup_path) VALUES(?,?,?,?)", (kind, now(), folder, str(backup) if backup else None))
     batch = cur.lastrowid
@@ -170,6 +172,10 @@ def import_paths(db, paths, kind="import", folder=None, backup_fn=None, ocr=True
                     with zipfile.ZipFile(p) as z:
                         members = [m for m in z.infolist() if not m.is_dir()]
                         base = _already_zip(db, p)
+                        if base and not record_duplicates:
+                            counts["files"] += 1
+                            counts["duplicate"] += 1
+                            continue
                         d = _add_doc(db, batch, p, p.name, "container", "unique" if not base else "duplicate", dup=base, parse="not_parsed",
                                      note=f"zip with {len(members)} files", sha=X.sha256_file(p), size=p.stat().st_size)
                         counts["files"] += 1
@@ -194,6 +200,9 @@ def import_paths(db, paths, kind="import", folder=None, backup_fn=None, ocr=True
             sha = X.sha256_file(real)
             size = real.stat().st_size
             prev = _already(db, sha)
+            if prev and not record_duplicates:
+                counts["duplicate"] += 1
+                continue
             if prev:
                 _add_doc(db, batch, shown, name, "duplicate", "duplicate", dup=prev["id"], parse="not_parsed", sha=sha, size=size, note="identical content (SHA-256) already imported")
                 counts["duplicate"] += 1
@@ -250,6 +259,10 @@ def import_paths(db, paths, kind="import", folder=None, backup_fn=None, ocr=True
                 counts["lines"] += len(parsed["lines"])
                 counts["uncertain"] += sum(1 for L in parsed["lines"] if L.get("heuristic") and not L.get("verified_arith"))
         counts["rejected"] += db.execute("SELECT COUNT(*) FROM hist_documents WHERE batch_id=? AND doc_state='rejected'", (batch,)).fetchone()[0]
+        if not record_duplicates and counts["unique"] == 0 and counts["rejected"] == 0:
+            db.execute("DELETE FROM hist_batches WHERE id=?", (batch,))      # nothing new: leave no empty / duplicate-only batch behind
+            db.commit()
+            return None
         rebuild_derived(db)
         db.execute("UPDATE hist_batches SET status='done', finished_at=?, counts_json=? WHERE id=?", (now(), json.dumps(counts), batch))
         db.commit()

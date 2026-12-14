@@ -36,7 +36,7 @@ from qm import library, newjob
 from decimal import Decimal, InvalidOperation
 from qm.money import fmt as fmt_money
 
-NAV = [("", [("home", "Home", "home", "show_home"), ("quote", "New Quote", "workspace", "show_quote"), ("saved", "Saved Quotes", "open", "show_saved"),
+NAV = [("", [("home", "Home", "home", "show_home"), ("quote", "New Quote", "workspace", "show_quote"), ("saved", "Saved Quotes", "open", "show_saved"), ("history", "History", "checks", "show_history"),
              ("opportunities", "Opportunity Radar", "search", "show_opportunities"),
              ("intel", "Business Intelligence", "search", "show_intel"),
              ("approvals", "Approvals", "checks", "show_approvals"), ("customers", "Customers", "customers", "show_customers"),
@@ -377,6 +377,12 @@ class Editor:
     def show_intel(self):
         self.show_page("intel", "intel", "Business Intelligence", "Product and customer history, stock snapshots, past quotations, amendments and data updates.")
         self.intel_page.refresh()
+
+    def show_history(self):
+        """Visible shortcut: Business Intelligence opened on the Quotation History tab (past quotations, archived documents)."""
+        self.show_page("intel", "history", "History", "Every past quotation, including archived documents imported from your files. Search by customer, code, RFQ or number.")
+        self.intel_page.refresh()
+        self.intel_page.nb.select(self.intel_page.tabs["history"])
 
     def show_settings(self):
         self.show_page("settings", "settings", "Settings", "Company details, terms, data, backup and preferences.")
@@ -1428,7 +1434,7 @@ def launch(smoke_out=None):
                     missing = [f for f in ("pdf", "docx", "xlsx") if not Path(res["files"].get(f, "")).exists()]
                     if missing:
                         raise RuntimeError("files not written: %s" % missing)
-                    for show in (ed.show_saved, ed.show_opportunities, ed.show_intel, ed.show_settings, ed.show_customers, ed.show_approvals, ed.show_users):
+                    for show in (ed.show_saved, ed.show_history, ed.show_opportunities, ed.show_intel, ed.show_settings, ed.show_customers, ed.show_approvals, ed.show_users):
                         show()
                         root.update()
                     ed.toggle_theme()

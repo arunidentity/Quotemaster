@@ -61,7 +61,7 @@ def recognise(path):
     return []
 
 
-def load(db, path, currency, actor="operator", supersede=True, backup=False, log=None):
+def load(db, path, currency, actor="operator", supersede=True, backup=False, log=None, asof_override=None):
     """Recognise and import one file. Returns list of per-sheet result dicts (never raises for a single bad sheet)."""
     out = []
     p = Path(path)
@@ -74,6 +74,8 @@ def load(db, path, currency, actor="operator", supersede=True, backup=False, log
         asof, basis = (None, "")
         if prof.snapshot:
             asof, basis = asof_from_name(re.sub(r"^[0-9a-f]{8}-", "", p.name), st.st_mtime)
+            if asof_override:                                   # the operator confirmed this date in the activation preview
+                asof, basis = asof_override, "confirmed by the operator"
         try:
             pv = D.preview(rec["profile"], p, sheet=rec["sheet"], db=db)
             if not pv.get("ok"):

@@ -158,7 +158,8 @@ class IntelPage(tk.Frame):
             lines.append("")
             g = r["gp"]
             lines.append("HISTORICAL GROSS PROFIT (INTERNAL)")
-            lines.append("  %s%% on %s MI lines %s to %s - %s" % (g["gp_pct"], g["lines"], g["from"], g["to"], g["basis"]) if g else "  not available: missing or incomplete MI data, or zero sales")
+            lines.append("  %s%% on %s MI lines %s to %s (currency %s, snapshot %s) - %s" % (g["gp_pct"], g["lines"], g["from"] or "date not recorded", g["to"] or "", g["currency"], g["snapshot_asof"] or "not recorded", g["basis"])
+                         if g else "  not available: " + (r.get("gp_note") or "missing or incomplete MI data, or zero sales"))
             lines.append("")
             lines.append("PENDING CUSTOMER ORDERS")
             lines += ["  %s: %s pending (%s)" % (p["party"], p["pending_qty"], p["po_no"]) for p in r["pending_customer_orders"][:5]] or ["  none"]
@@ -586,7 +587,7 @@ class IntelPage(tk.Frame):
                           "ACTIVATE loads it into this computer after taking a backup; running it again is safe.", wraplength=1100, justify="left").pack(fill="x")
         bar = ttk.Frame(f)
         bar.pack(fill="x", pady=8)
-        ttk.Button(bar, text="ACTIVATE MILAB PRIVATE DATA...", command=lambda: activate_dialog(self, self.refresh, self.pr_log)).pack(side="left", padx=2)
+        ttk.Button(bar, text="ACTIVATE MILAB PRIVATE DATA...", command=lambda: activate_dialog(self, self.refresh, self.pr_log, user=getattr(self.ed, "user", None))).pack(side="left", padx=2)
         ttk.Button(bar, text="Back up now", command=self.pr_backup).pack(side="left", padx=2)
         ttk.Button(bar, text="Restore a backup...", command=self.pr_restore).pack(side="left", padx=2)
         ttk.Button(bar, text="Show what is loaded", command=self.pr_status).pack(side="left", padx=2)
@@ -618,30 +619,109 @@ class IntelPage(tk.Frame):
         _put(self.pr_out, "\n".join("%-28s %s" % (k.replace("_", " "), v) for k, v in s.items()))
 
 
-def activate_dialog(parent, done=None, log=None):
-    fn = filedialog.askopenfilename(title="Choose your MILAB private data package", filetypes=[("MILAB private data", "*.qmdata")])
+def activate_dialog(parent, done=None, log=None, user=None):
+    """Private data activation: choose the package -> PREVIEW (counts, snapshot dates) -> the operator confirms currency and dates -> staged run.
+    Nothing is written until the operator presses ACTIVATE; the live database is only switched after the staged copy passed every check."""
+    from qm import accounts, activation, db as qdb
+    fn = filedialog.askopenfilename(parent=parent, title="Choose your MILAB private data package", filetypes=[("MILAB private data", "*.qmdata")])
     if not fn:
         return
-    say = log or (lambda m: None)
     try:
         st = maintenance.startup()
         if not st["ok"]:
             raise RuntimeError(st["message"])
-        from qm import db as qdb
         c = qdb.connect(paths.db_path())
         try:
-            res = privpack.activate(c, fn, backup_fn=lambda: maintenance.backup_now("auto-pre-activation"), progress=say)
+            if accounts.enabled(c):
+                if user is None:
+                    user = _sign_in_admin(parent, c)
+                accounts.require(c, user, activation.PERMISSION)       # administrator only; checked again inside activation.run
         finally:
             c.close()
+        pv = activation.preview(fn)
+    except Exception as e:
+        messagebox.showerror("Activation", "Nothing was changed.\n\n%s" % e, parent=parent)
+        return
+    win = tk.Toplevel(parent)
+    win.title("Activate MILAB private data - preview")
+    win.geometry("900x620")
+    win.transient(parent.winfo_toplevel() if hasattr(parent, "winfo_toplevel") else parent)
+    ttk.Label(win, text="Nothing has been loaded yet. Check this preview, then confirm.", font=("Segoe UI", 12, "bold")).pack(anchor="w", padx=12, pady=(10, 2))
+    ttk.Label(win, wraplength=860, justify="left", text="%d files in the package; %d historical quotation documents (kept as ARCHIVED documents, no MIQS number is issued). "
+              "QuoteMaster backs up first, prepares everything on a working copy and switches only if every check passes." % (pv["files"], pv["quotation_documents"])).pack(anchor="w", padx=12)
+    frm = ttk.Frame(win)
+    frm.pack(fill="both", expand=True, padx=12, pady=8)
+    for j, h in enumerate(("Report", "Rows", "Snapshot as-of date (YYYY-MM-DD)", "Basis")):
+        ttk.Label(frm, text=h, font=("Segoe UI", 9, "bold")).grid(row=0, column=j, sticky="w", padx=4)
+    dates = {}
+    for i, r in enumerate(pv["business"], 1):
+        ttk.Label(frm, text="%s%s" % (r.get("label") or r["file"], "" if r["status"] == "ok" else "  [%s: %s]" % (r["status"], r.get("reason") or "")), wraplength=330).grid(row=i, column=0, sticky="w", padx=4, pady=2)
+        ttk.Label(frm, text=str(r.get("rows", ""))).grid(row=i, column=1, sticky="w", padx=4)
+        if r.get("needs_snapshot_date") and r["status"] == "ok":
+            v = tk.StringVar(value=r.get("asof") or "")
+            ttk.Entry(frm, textvariable=v, width=14).grid(row=i, column=2, sticky="w", padx=4)
+            dates[r["file"]] = v
+        ttk.Label(frm, text=r.get("asof_basis") or "", wraplength=280).grid(row=i, column=3, sticky="w", padx=4)
+    cur = tk.StringVar()
+    row = ttk.Frame(win)
+    row.pack(fill="x", padx=12)
+    ttk.Label(row, text="Currency of these reports (never assumed):").pack(side="left")
+    ttk.Combobox(row, textvariable=cur, values=pv["currencies"], width=6, state="readonly").pack(side="left", padx=6)
+    ok = tk.BooleanVar(value=False)
+    ttk.Checkbutton(win, variable=ok, text="I have checked the currency and every snapshot date above.").pack(anchor="w", padx=12, pady=6)
+    log_w = tk.Text(win, height=7, state="disabled")
+    log_w.pack(fill="x", padx=12, pady=4)
+    state = {"cancel": False, "running": False}
+
+    def say(m):
+        log_w.configure(state="normal")
+        log_w.insert("end", m + "\n")
+        log_w.see("end")
+        log_w.configure(state="disabled")
+        win.update_idletasks()
+        if log:
+            log(m)
+
+    def go():
+        if not ok.get():
+            messagebox.showinfo("Confirm", "Tick the confirmation box first.", parent=win)
+            return
+        state["running"] = True
+        btn.configure(state="disabled")
+        try:
+            res = activation.run(fn, {"currency": cur.get(), "snapshots": {k: v.get().strip() for k, v in dates.items()}}, user=user, progress=say, cancel=lambda: state["cancel"])
+        except Exception as e:
+            state["running"] = False
+            btn.configure(state="normal")
+            messagebox.showerror("Activation", "Your data was not changed.\n\n%s" % e, parent=win)
+            return
         s = res["summary"]
         bad = [x for x in res["checks"] if not x["ok"]]
-        messagebox.showinfo("MILAB data activated", "Loaded:\n  %s invoice lines\n  %s stock records\n  %s customers (Tally)\n  %s quotations / %s lines\n  %s products\n\nBackup: %s%s" %
-                            (s["invoice_lines"], s["stock_records"], s["tally_customers"], s["historical_quotations"], s["quotation_lines"], s["product_master_entries"], res["backup"] or "none needed",
-                             ("\n\nCHECKS NOT MET: %s" % bad) if bad else ""))
+        messagebox.showinfo("MILAB data activated", "Customers now in the Customer Master: %s  (possible duplicates awaiting your review: %s)\n"
+                            "Invoice lines: %s\nStock records: %s\nHistorical quotations (archived documents): %s / %s lines\nProducts: %s\n\nBackup taken first: %s%s" %
+                            (res["persisted_customers"], res["review_queue"], s["invoice_lines"], s["stock_records"], s["historical_quotations"], s["quotation_lines"],
+                             s["product_master_entries"], res["backup"] or "none needed", ("\n\nCHECKS NOT MET: %s" % bad) if bad else ""), parent=win)
+        win.destroy()
         if done:
             done()
-    except Exception as e:
-        messagebox.showerror("Activation", "Nothing was lost; your data was backed up first.\n\n%s" % e)
+    bar = ttk.Frame(win)
+    bar.pack(fill="x", padx=12, pady=8)
+    btn = ttk.Button(bar, text="ACTIVATE", command=go)
+    btn.pack(side="left", ipadx=14)
+    ttk.Button(bar, text="Cancel", command=lambda: (state.update(cancel=True), None) if state["running"] else win.destroy()).pack(side="left", padx=8)
+    win.grab_set()
+    win.qm = {"go": go, "currency": cur, "confirmed": ok, "dates": dates, "log": log_w}      # handles for the GUI test
+    return win
+
+
+def _sign_in_admin(parent, c):
+    from tkinter import simpledialog
+    from qm import accounts
+    u = simpledialog.askstring("Administrator", "Administrator user name:", parent=parent)
+    pw = simpledialog.askstring("Administrator", "Password:", show="*", parent=parent) if u else None
+    if not u or pw is None:
+        raise RuntimeError("An administrator must sign in to activate private data.")
+    return accounts.authenticate(c, u, pw)
 
 
 def activation_wizard():

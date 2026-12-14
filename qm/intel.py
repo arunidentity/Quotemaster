@@ -137,12 +137,7 @@ def product_intel(db, query, customer=None, today=None, limit=25):
     desc = (out["descriptions"] or [it["description"] for it in out["stock"]["items"]] or [q])[0]
     toks = _tokens(desc)
     if toks:
-        like = " AND ".join(["UPPER(item) LIKE ?"] * min(len(toks), 3))
-        r = db.execute(f"SELECT COUNT(*) n, COUNT(gross_profit) ng, COUNT(net_sales) ns, COUNT(recorded_cost) nc, SUM(net_sales) s, SUM(recorded_cost) c, SUM(gross_profit) g, MIN(sale_date) d0, MAX(sale_date) d1 FROM sales_mi_lines WHERE {like}", [f"%{t}%" for t in toks[:3]]).fetchone()
-        if r and r["n"] and r["n"] == r["ng"] == r["ns"] == r["nc"] and r["s"] and _d(r["g"]) is not None:
-            s, g = _d(r["s"]), _d(r["g"])
-            out["gp"] = {"lines": r["n"], "net_sales": str(s), "recorded_cost": r["c"], "gross_profit": str(g), "gp_pct": (f"{(g / s * 100):.1f}" if s else None), "from": r["d0"], "to": r["d1"],
-                         "basis": "Tally MI recorded cost matched by description words; NOT a verified landed cost", "match_words": toks[:3]}
+        out["gp"], out["gp_note"] = mi_gross_profit(db, toks, today)
     # --- pending customer orders (Tally 'pending PO' = customer orders awaiting delivery)
     pb = snapshot(db, "pending_po")
     if pb and (codes or toks):
@@ -164,6 +159,74 @@ def _fts_like(q):
     if not toks:
         return None
     return " AND ".join(["UPPER(description) LIKE ?"] * min(len(toks), 3)), [f"%{t}%" for t in toks[:3]]
+
+
+def _num(v):
+    """-> (Decimal | None, state) with state 'ok' | 'missing' (NULL / blank) | 'invalid' (not a finite number). Missing profit is NEVER zero."""
+    if v is None or (isinstance(v, str) and not v.strip()):
+        return None, "missing"
+    try:
+        d = Decimal(str(v).replace(",", "").strip())
+    except InvalidOperation:
+        return None, "invalid"
+    return (d, "ok") if d.is_finite() else (None, "invalid")
+
+
+def mi_gross_profit(db, toks, today=None, tolerance=Decimal("0.01")):
+    """Historical gross profit from Tally MI lines (internal only). Returns (gp dict | None, note). Reported only when EVERY matching line of a
+    committed import has a valid net sale, recorded cost and gross profit that agree (net - cost = profit), and valid dates and one currency.
+    Anything missing, blank, invalid or partial gives no figure and a plain reason - never a margin computed from the lines that happen to be complete."""
+    t = _today(today)
+    like = " AND ".join(["UPPER(l.item) LIKE ?"] * min(len(toks), 3))
+    rows = db.execute("SELECT l.net_sales, l.recorded_cost, l.gross_profit, l.sale_date, b.currency, b.snapshot_asof FROM sales_mi_lines l JOIN import_batches b ON b.id=l.batch_id "
+                      f"WHERE b.status='committed' AND {like} LIMIT 20000", [f"%{x}%" for x in toks[:3]]).fetchall()
+    if not rows:
+        return None, "no Tally MI line matches this description"
+    bad = {"missing": 0, "invalid": 0, "inconsistent": 0, "bad_date": 0, "non_positive_sales": 0}
+    sales = cost = gp = Decimal(0)
+    dates, cur, asof = [], set(), set()
+    for r in rows:
+        vals = [_num(r[k]) for k in ("net_sales", "recorded_cost", "gross_profit")]
+        states = {x[1] for x in vals}
+        if "invalid" in states:
+            bad["invalid"] += 1
+            continue
+        if "missing" in states:
+            bad["missing"] += 1
+            continue
+        n, c, g = (x[0] for x in vals)
+        if n <= 0:
+            bad["non_positive_sales"] += 1
+            continue
+        if abs((n - c) - g) > max(Decimal("0.05"), n * tolerance):
+            bad["inconsistent"] += 1
+            continue
+        sd = r["sale_date"]
+        if sd:
+            try:
+                d = date.fromisoformat(str(sd)[:10])
+                if d > t or d.year < 2000:
+                    raise ValueError
+                dates.append(d.isoformat())
+            except ValueError:
+                bad["bad_date"] += 1
+                continue
+        sales, cost, gp = sales + n, cost + c, gp + g
+        cur.add((r["currency"] or "").upper())
+        if r["snapshot_asof"]:
+            asof.add(r["snapshot_asof"])
+    problems = {k: v for k, v in bad.items() if v}
+    if problems:
+        return None, "gross profit not shown: %d of %d matching MI lines are unusable (%s). It is never estimated from the complete lines." % (
+            sum(problems.values()), len(rows), ", ".join("%d %s" % (v, k.replace("_", " ")) for k, v in problems.items()))
+    cur.discard("")
+    if len(cur) > 1:
+        return None, "gross profit not shown: the matching MI lines were imported in more than one currency (%s)." % ", ".join(sorted(cur))
+    unit = next(iter(cur)) if cur else None
+    return {"lines": len(rows), "net_sales": str(sales), "recorded_cost": str(cost), "gross_profit": str(gp), "gp_pct": f"{(gp / sales * 100):.1f}", "from": min(dates) if dates else None,
+            "to": max(dates) if dates else None, "currency": unit or "not recorded", "snapshot_asof": sorted(asof)[-1] if asof else None,
+            "basis": "Tally MI recorded cost matched by description words; NOT a verified landed cost; pack size not verified (MI lines carry none)",
+            "match_words": toks[:3]}, ""
 
 
 def _has_cost(db):

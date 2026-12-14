@@ -5,11 +5,39 @@ from tkinter import filedialog, messagebox, ttk
 import gui_theme
 import gui_widgets as W
 from gui_theme import colors, px
-from qm import library
+from qm import intel, library
 
-COLS = (("number", "Quotation", 100), ("customer", "Customer", 260), ("rfq_ref", "Enquiry ref.", 120), ("quote_date", "Date", 110), ("status", "Status", 80),
+COLS = (("kind", "Type", 120), ("number", "Quotation", 100), ("customer", "Customer", 260), ("rfq_ref", "Enquiry ref.", 120), ("quote_date", "Date", 110), ("status", "Status", 80),
         ("revision", "Rev.", 44), ("approval", "Approval", 150), ("total", "Total AED", 100))
 APPROVAL = {"submitted": "Waiting for approval", "returned": "Returned - see comment", "approved": "Approved"}
+
+
+KIND = {"job": "Editable job", "archived": "ARCHIVED document"}
+
+
+def archived_rows(db, text, status, d1, d2, limit):
+    """Imported historical quotations (read-only archive). They are separate from editable jobs and never carry a number issued by this system."""
+    if not db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='hist_quotes'").fetchone():
+        return []
+    st = {"final": "final", "draft": "draft"}.get(status)
+    tokens = (text or "").split()[:5]
+    if not tokens:
+        rows = intel.history_search(db, status=st, date_from=d1, date_to=d2, limit=limit)
+    else:                                   # every word must match somewhere (customer, number, enquiry ref, catalogue no. or line text), in any order
+        hits = None
+        for tok in tokens:
+            found = {}
+            for kw in (dict(text=tok), dict(customer=tok), dict(number=tok), dict(rfq=tok), dict(catalogue=tok)):
+                for r in intel.history_search(db, status=st, date_from=d1, date_to=d2, limit=5000, **kw):
+                    found[r["id"]] = r
+            hits = found if hits is None else {k: v for k, v in hits.items() if k in found}
+        rows = sorted(hits.values(), key=lambda r: (r["quote_date"] or "", r["id"]), reverse=True)[:limit]
+    out = []
+    for r in rows:
+        out.append({"kind": "archived", "qid": r["id"], "docpath": r["docpath"], "docname": r["docname"], "number": r["quote_no"] or "(unnumbered)", "customer": r["customer_name"] or "",
+                    "rfq_ref": r["rfq_ref"] or "", "quote_date": r["quote_date"] or "", "status": "final" if r["status"] in ("final", "revised") else "draft",
+                    "revision": r["revision"] or "", "submit_state": "", "export_state": "", "total": intel.fm(r["total_fils"]) or ""})
+    return out
 
 
 def ed_open_file(page):
@@ -32,6 +60,11 @@ class SavedPage(tk.Frame):
         self.q = W.RoundEntry(t, width=40, placeholder="Search: quotation number, customer, catalogue number or description", icon="search")
         self.q.pack(side="left", fill="x", expand=True)
         self.q.var.trace_add("write", lambda *a: self.after(250, self.search))
+        self.src = tk.StringVar(value="all")
+        for text, val in (("All", "all"), ("Editable jobs", "jobs"), ("Archived documents", "archived")):
+            tk.Radiobutton(t, text=text, variable=self.src, value=val, command=self.search, bg=c["surface"], fg=c["text"], selectcolor=c["entry"], activebackground=c["surface"],
+                           font=gui_theme.font("body")).pack(side="left", padx=(px(10), 0))
+        tk.Label(t, text="|", bg=c["surface"], fg=c["muted"]).pack(side="left", padx=(px(10), 0))
         self.status = tk.StringVar(value="All")
         for text, val in (("All", "All"), ("Finished", "final"), ("Drafts", "draft")):
             tk.Radiobutton(t, text=text, variable=self.status, value=val, command=self.search, bg=c["surface"], fg=c["text"], selectcolor=c["entry"], activebackground=c["surface"],
@@ -56,13 +89,14 @@ class SavedPage(tk.Frame):
         self.tree.configure(yscrollcommand=ys.set)
         ys.pack(side="right", fill="y")
         self.tree.pack(side="left", fill="both", expand=True)
+        self.tree.tag_configure("archived", foreground=c["muted"])
         self.tree.bind("<Double-1>", lambda e: self.open())
         self.count = tk.StringVar()
         tk.Label(body.body, textvariable=self.count, bg=c["surface"], fg=c["muted"], font=gui_theme.font("small")).pack(anchor="w", pady=(px(6), 0))
         bar = tk.Frame(self, bg=c["bg"])
         bar.grid(row=2, column=0, sticky="ew", padx=px(22), pady=(0, px(14)))
         self.bar = bar
-        for text, icon, kind, fn in (("Show more", "chevron", "ghost", self.more), ("Open a file", "open", "ghost", ed_open_file(self)), ("Import old quotations", "import", "ghost", self.import_old), ("Version history", "checks", "ghost", self.history), ("View", "search", "secondary", self.view),
+        for text, icon, kind, fn in (("Show more", "chevron", "ghost", self.more), ("History", "checks", "ghost", lambda: self.ed.show_history()), ("Open a file", "open", "ghost", ed_open_file(self)), ("Import old quotations", "import", "ghost", self.import_old), ("Version history", "checks", "ghost", self.history), ("View", "search", "secondary", self.view),
                                      ("Copy for a new enquiry", "add", "secondary", self.duplicate), ("Open / continue", "open", "success", self.open)):
             W.RoundButton(bar, text, icon, kind=kind, command=fn).pack(side="right", padx=(px(8), 0))
 
@@ -78,22 +112,30 @@ class SavedPage(tk.Frame):
         if not keep_limit:
             self.limit = self.page_size
         st = self.status.get()
+        src = self.src.get()
         try:
             with self.ed.library_db() as db:
                 flt = (self.q.get().strip(), None if st == "All" else st, self.d1.get().strip() or None, self.d2.get().strip() or None)
-                self.rows = library.search(db, *flt, limit=self.limit)
-                self.matching = library.matching_count(db, *flt)
+                jobs = library.search(db, *flt, limit=self.limit) if src != "archived" else []
+                self.matching = library.matching_count(db, *flt) if src != "archived" else 0
                 tot = library.count(db)
+                arch = archived_rows(db, *flt, limit=self.limit) if src != "jobs" else []
+                n_arch = db.execute("SELECT COUNT(*) FROM hist_quotes WHERE is_canonical=1").fetchone()[0] if db.execute("SELECT name FROM sqlite_master WHERE name='hist_quotes'").fetchone() else 0
         except Exception as exc:
             self.rows, tot = [], {"draft": 0, "final": 0}
             self.count.set("The list could not be read: %s" % exc)
             return
+        for r in jobs:
+            r["kind"] = "job"
+        self.rows = jobs + arch
         self.tree.delete(*self.tree.get_children())
         for i, r in enumerate(self.rows):
-            self.tree.insert("", "end", iid=str(i), values=(r["number"] or "-", r["customer"], r["rfq_ref"], r["quote_date"], "Finished" if r["status"] == "final" else "Draft", r["revision"],
-                                                          APPROVAL.get(r["submit_state"], "") or ("Files not finished" if r["export_state"] in ("pending", "failed") and r["status"] == "final" else ""), r["total"] or ""))
-        self.count.set("Showing %d of %d matching (%d quotations in total: %d finished, %d drafts)%s" % (len(self.rows), self.matching, tot["final"] + tot["draft"], tot["final"], tot["draft"],
-                                                                                                         "   -   click 'Show more' for older ones" if self.matching > len(self.rows) else ""))
+            self.tree.insert("", "end", iid=str(i), tags=("archived",) if r["kind"] == "archived" else (), values=(
+                KIND[r["kind"]], r["number"] or "-", r["customer"], r["rfq_ref"], r["quote_date"], "Finished" if r["status"] == "final" else "Draft", r["revision"],
+                "read-only archive" if r["kind"] == "archived" else (APPROVAL.get(r["submit_state"], "") or ("Files not finished" if r["export_state"] in ("pending", "failed") and r["status"] == "final" else "")), r["total"] or ""))
+        more = self.matching > len(jobs) or len(arch) >= self.limit
+        self.count.set("Showing %d editable job(s) and %d archived document(s). In total: %d editable (%d finished, %d drafts) and %d archived historical quotations%s" % (
+            len(jobs), len(arch), tot["final"] + tot["draft"], tot["final"], tot["draft"], n_arch, "   -   click 'Show more' for older ones" if more else ""))
 
     def _sel(self):
         s = self.tree.selection()
@@ -104,13 +146,20 @@ class SavedPage(tk.Frame):
 
     def open(self):
         r = self._sel()
-        if r:
-            self.ed.open_saved(r["quote_key"])
+        if not r:
+            return
+        if r["kind"] == "archived":                                        # an archived document is not an editable job: show the original file
+            from gui_intel import _open_file
+            _open_file(r["docpath"])
+            return
+        self.ed.open_saved(r["quote_key"])
 
     def view(self):
         r = self._sel()
         if not r:
             return
+        if r["kind"] == "archived":
+            return self._view_archived(r)
         with self.ed.library_db() as db:
             job = library.load_job(db, r["quote_key"])
         m = job["meta"]
@@ -123,15 +172,40 @@ class SavedPage(tk.Frame):
                 lines.append("     " + it["title"])
         self.ed.display("Quotation " + (m.get("number") or "(draft)"), "\n".join(lines))
 
+    def _view_archived(self, r):
+        with self.ed.library_db() as db:
+            d = intel.quote_detail(db, r["qid"])
+        q = d["quote"]
+        L = ["ARCHIVED DOCUMENT (imported, read-only)  -  not an editable job and not a number issued by this system", "%s   %s   [%s]" % (q["quote_no"] or "(unnumbered)", q["customer_name"] or "", q["status"]),
+             "Date: %s   Enquiry: %s   Source file: %s" % (q["quote_date"] or "", q["rfq_ref"] or "", q["docname"]), ""]
+        for l in d["lines"]:
+            L.append("%s%s. %s %s  %s | %s | %s%s" % ("ALT " if l["is_alt"] else "", l["rfq_no"] or l["line_no"], l["qty_text"] or "", l["uom"] or "", l["title"] or "", l["catalogue"] or "", l["unit_price_text"] or "-",
+                                                  "   UNVERIFIED PRICE" if not l["trusted"] else ""))
+        self.ed.display("Archived quotation " + (q["quote_no"] or ""), "\n".join(L))
+
     def duplicate(self):
         r = self._sel()
-        if r:
-            self.ed.copy_saved(r["quote_key"])
+        if not r:
+            return
+        if r["kind"] == "archived":
+            if not messagebox.askyesno("Copy archived quotation", "Create an editable DRAFT from this archived document?\n\nPrices are copied only as a starting point and must be confirmed. "
+                                       "No MIQS number is issued until you finalise.", parent=self.ed.root):
+                return
+            with self.ed.library_db() as db:
+                job = intel.job_from_hist(db, r["qid"], "duplicate")
+            self.ed.load(job, "From history")
+            self.ed.dirty = True
+            self.ed.wizard_active = True
+            self.ed.goto_step(3, force=True)
+            return
+        self.ed.copy_saved(r["quote_key"])
 
     def history(self):
         r = self._sel()
         if not r:
             return
+        if r["kind"] == "archived":
+            return self._view_archived(r)
         with self.ed.library_db() as db:
             revs = library.revisions(db, r["quote_key"])
         text = "Current version: revision %s\n\n" % r["revision"] + ("\n".join("Revision %s   %s   %s   %s" % (v["revision"], v["number"] or "-", v["saved_at"][:16], v["note"]) for v in revs) if revs else "No earlier versions.")

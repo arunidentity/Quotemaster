@@ -80,7 +80,24 @@ def startup(db_file=None):
         c.close()
     if status["ok"]:
         status["seed"] = _apply_customer_seed(db_file, existed=not status["created"])
+        status["activation_recovery"], status["originals"] = _after_start(db_file)
     return status
+
+
+def _after_start(db_file):
+    """Finish or roll back an interrupted private-data activation, then re-point original-document links that moved with the data (another PC, a restore)."""
+    from . import activation
+    rec = rel = None
+    try:
+        rec = activation.recover(db_file)
+        c = qdb.connect(db_file)
+        try:
+            rel = activation.relink_originals(c)
+        finally:
+            c.close()
+    except Exception as e:                                    # start-up must never be blocked by this housekeeping
+        log_crash(e)
+    return rec, rel
 
 
 def _apply_customer_seed(db_file, existed):
@@ -119,6 +136,15 @@ def restore(backup_file, db_file=None):
         raise ValueError(f"That backup is damaged ({msg}); nothing was changed.")
     safety = backup_now("pre-restore", db_file) if db_file.exists() else None
     qdb.restore(backup_file, db_file)
+    try:                                                      # original-document links must still open after a restore / move
+        from . import activation
+        c = qdb.connect(db_file)
+        try:
+            activation.relink_originals(c)
+        finally:
+            c.close()
+    except Exception as e:
+        log_crash(e)
     return safety
 
 

@@ -220,6 +220,8 @@ def main(argv=None):
     ap.add_argument("--customer-import", type=Path, metavar="FILE", help="preview a CSV/Excel customer list (add --commit to write)")
     ap.add_argument("--install-milab-pack", type=Path, metavar="PACK", help="install the private MILAB customer and stock pack locally")
     ap.add_argument("--activate-private", type=Path, metavar="PACKAGE", help="load a MILAB private data package (.qmdata) into the local database (backup first; safe to repeat)")
+    ap.add_argument("--currency", help="with --activate-private: confirm the currency of the package's reports (without it only a preview is shown)")
+    ap.add_argument("--snapshot-date", action="append", metavar="FILE=YYYY-MM-DD", help="with --activate-private: confirm a snapshot report's as-of date (repeat per file)")
     ap.add_argument("--activate-wizard", action="store_true", help="open the one-click private data activation window")
     ap.add_argument("--build-private-package", type=Path, metavar="OUT", help="owner machine only: build a .qmdata package from --from-dir folders")
     ap.add_argument("--from-dir", type=Path, action="append", help="source folder for --build-private-package (repeatable)")
@@ -264,12 +266,30 @@ def main(argv=None):
             out = privpack.build_package(files, a.build_private_package)
             print(f"package {out} ({out.stat().st_size // 1024} KB): {len(files)} files, {len(skipped)} left out")
             return 0
+        from qm import accounts, activation
         st = maintenance.startup(a.db)
         if not st["ok"]:
             print("FATAL:", st["message"]); return 2
-        c = qdb.connect(a.db or paths.db_path())
-        res = privpack.activate(c, a.activate_private, backup_fn=lambda: maintenance.backup_now("auto-pre-activation", a.db), progress=print)
-        print(json.dumps(res["summary"], indent=1))
+        try:
+            pv = activation.preview(a.activate_private)
+            print(json.dumps({k: pv[k] for k in ("files", "quotation_documents", "business")}, indent=1))
+            if not a.currency:
+                print("PREVIEW ONLY: nothing was loaded. Re-run with --currency AED (or USD ...) and --snapshot-date FILE=YYYY-MM-DD for every snapshot above to confirm.")
+                return 0
+            snaps = dict(x.split("=", 1) for x in (a.snapshot_date or []))
+            user = None
+            c = qdb.connect(a.db or paths.db_path())
+            try:
+                if accounts.enabled(c):
+                    import getpass
+                    user = accounts.authenticate(c, input("Administrator user name: "), getpass.getpass("Password: "))
+            finally:
+                c.close()
+            res = activation.run(a.activate_private, {"currency": a.currency, "snapshots": snaps}, user=user, live=a.db, progress=print)
+        except (activation.ActivationError, accounts.PermissionDenied, accounts.AuthError) as e:
+            print("NOT ACTIVATED (nothing was changed):", e, file=sys.stderr)
+            return 3
+        print(json.dumps(dict(res["summary"], customers_in_master=res["persisted_customers"], review_queue=res["review_queue"]), indent=1))
         bad = [x for x in res["checks"] if not x["ok"]]
         print("package checks:", "all passed" if not bad else bad)
         return 0 if not bad else 3
