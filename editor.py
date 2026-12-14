@@ -38,6 +38,7 @@ from qm.money import fmt as fmt_money
 
 NAV = [("", [("home", "Home", "home", "show_home"), ("quote", "New Quote", "workspace", "show_quote"), ("saved", "Saved Quotes", "open", "show_saved"),
              ("opportunities", "Opportunity Radar", "search", "show_opportunities"),
+             ("intel", "Business Intelligence", "search", "show_intel"),
              ("approvals", "Approvals", "checks", "show_approvals"), ("customers", "Customers", "customers", "show_customers"),
              ("users", "Users", "user", "show_users"), ("settings", "Settings", "settings", "show_settings")])]
 NAV_PERMISSION = {"approvals": "view_dashboard", "users": "manage_users"}
@@ -116,7 +117,7 @@ class Editor:
         bar.grid(row=2, column=0, sticky="ew")
         ttk.Label(bar, textvariable=self.status, style="HeaderMuted.TLabel").pack(side="left")
         ttk.Label(bar, text="Data folder: %s" % paths.data_dir(), style="HeaderMuted.TLabel").pack(side="right")
-        self.pages = {n: tk.Frame(content, bd=0, highlightthickness=0) for n in ("home", "quote", "saved", "opportunities", "customers", "settings", "approvals", "users")}
+        self.pages = {n: tk.Frame(content, bd=0, highlightthickness=0) for n in ("home", "quote", "saved", "opportunities", "intel", "customers", "settings", "approvals", "users")}
         for p in self.pages.values():
             p.grid(row=0, column=0, sticky="nsew")
         self.step = 1
@@ -129,6 +130,9 @@ class Editor:
         from gui_opportunities import OpportunitiesPage
         self.opportunities_page = OpportunitiesPage(self.pages["opportunities"], self)
         self.opportunities_page.pack(fill="both", expand=True)
+        from gui_intel import IntelPage
+        self.intel_page = IntelPage(self.pages["intel"], self)
+        self.intel_page.pack(fill="both", expand=True)
         self.settings_page = SettingsPage(self.pages["settings"], self)
         self.settings_page.pack(fill="both", expand=True)
         self.customers_page = CustomersPage(self.pages["customers"], self)
@@ -369,6 +373,10 @@ class Editor:
     def show_opportunities(self):
         self.show_page("opportunities", "opportunities", "Opportunity Radar", "Local sales signals from imported records. Check each lead before acting.")
         self.opportunities_page.refresh()
+
+    def show_intel(self):
+        self.show_page("intel", "intel", "Business Intelligence", "Product and customer history, stock snapshots, past quotations, amendments and data updates.")
+        self.intel_page.refresh()
 
     def show_settings(self):
         self.show_page("settings", "settings", "Settings", "Company details, terms, data, backup and preferences.")
@@ -1420,7 +1428,7 @@ def launch(smoke_out=None):
                     missing = [f for f in ("pdf", "docx", "xlsx") if not Path(res["files"].get(f, "")).exists()]
                     if missing:
                         raise RuntimeError("files not written: %s" % missing)
-                    for show in (ed.show_saved, ed.show_opportunities, ed.show_settings, ed.show_customers, ed.show_approvals, ed.show_users):
+                    for show in (ed.show_saved, ed.show_opportunities, ed.show_intel, ed.show_settings, ed.show_customers, ed.show_approvals, ed.show_users):
                         show()
                         root.update()
                     ed.toggle_theme()
