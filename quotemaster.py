@@ -35,7 +35,7 @@ def smoke(out):
     def database():
         from qm import maintenance
         st = maintenance.startup()
-        if not st["ok"] or st["version"] != 9:
+        if not st["ok"] or st["version"] != 10:
             raise RuntimeError(str(st))
         b = maintenance.backup_now("smoke")
         if not b or not maintenance.integrity(b)[0]:
@@ -219,6 +219,10 @@ def main(argv=None):
     ap.add_argument("--customer-list", action="store_true", help="list active customers and their contacts")
     ap.add_argument("--customer-import", type=Path, metavar="FILE", help="preview a CSV/Excel customer list (add --commit to write)")
     ap.add_argument("--install-milab-pack", type=Path, metavar="PACK", help="install the private MILAB customer and stock pack locally")
+    ap.add_argument("--activate-private", type=Path, metavar="PACKAGE", help="load a MILAB private data package (.qmdata) into the local database (backup first; safe to repeat)")
+    ap.add_argument("--activate-wizard", action="store_true", help="open the one-click private data activation window")
+    ap.add_argument("--build-private-package", type=Path, metavar="OUT", help="owner machine only: build a .qmdata package from --from-dir folders")
+    ap.add_argument("--from-dir", type=Path, action="append", help="source folder for --build-private-package (repeatable)")
     ap.add_argument("--init-data", action="store_true", help="create the data folder, migrate the database and load the bundled customer master (the installer runs this)")
     ap.add_argument("--generate-all", type=Path, metavar="JOB_JSON", help="write PDF, Word and Excel quotations from a job into --out-dir")
     ap.add_argument("--out-dir", type=Path, metavar="FOLDER", help="with --generate-all")
@@ -249,6 +253,26 @@ def main(argv=None):
         except Exception as exc:
             print(f"Could not load the MILAB data pack: {exc}", file=sys.stderr)
             return 2
+    if a.activate_wizard:
+        import gui_intel
+        gui_intel.activation_wizard()
+        return 0
+    if a.activate_private or a.build_private_package:
+        from qm import maintenance, privpack
+        if a.build_private_package:
+            files, skipped = privpack.collect_sources(a.from_dir or [])
+            out = privpack.build_package(files, a.build_private_package)
+            print(f"package {out} ({out.stat().st_size // 1024} KB): {len(files)} files, {len(skipped)} left out")
+            return 0
+        st = maintenance.startup(a.db)
+        if not st["ok"]:
+            print("FATAL:", st["message"]); return 2
+        c = qdb.connect(a.db or paths.db_path())
+        res = privpack.activate(c, a.activate_private, backup_fn=lambda: maintenance.backup_now("auto-pre-activation", a.db), progress=print)
+        print(json.dumps(res["summary"], indent=1))
+        bad = [x for x in res["checks"] if not x["ok"]]
+        print("package checks:", "all passed" if not bad else bad)
+        return 0 if not bad else 3
     if a.init_data:
         from qm import db as qdb, maintenance, seed
         st = maintenance.startup(a.db)

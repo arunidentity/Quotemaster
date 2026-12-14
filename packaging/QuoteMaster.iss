@@ -1,7 +1,7 @@
-; Inno Setup 6.3+ script - QuoteMaster 2.5.0 (per-user install, no administrator rights needed)
+; Inno Setup 6.3+ script - QuoteMaster 2.6.0 (per-user install, no administrator rights needed)
 ; Compile:  iscc packaging\QuoteMaster.iss      (expects dist\QuoteMaster\ from PyInstaller)
 #define AppName "QuoteMaster"
-#define AppVer  "2.5.0"
+#define AppVer  "2.6.0"
 #define DataSub "MILAB\QuoteMaster"
 
 [Setup]
@@ -46,12 +46,14 @@ Source: "..\dist\QuoteMaster\*"; DestDir: "{app}"; Flags: recursesubdirs ignorev
 [Icons]
 Name: "{autoprograms}\MILAB QuoteMaster\QuoteMaster"; Filename: "{app}\QuoteMaster.exe"
 Name: "{autoprograms}\MILAB QuoteMaster\QuoteMaster data folder (backups, reports)"; Filename: "{localappdata}\{#DataSub}"
+Name: "{autoprograms}\MILAB QuoteMaster\Activate MILAB private data"; Filename: "{app}\QuoteMaster.exe"; Parameters: "--activate-wizard"
 Name: "{autoprograms}\MILAB QuoteMaster\Uninstall QuoteMaster"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\QuoteMaster"; Filename: "{app}\QuoteMaster.exe"; Tasks: desktopicon
 
 [Run]
 ; V2.4.0: prepare the data folder and load the MILAB customer list (never overwrites anything that is already there; backs up first on an upgrade)
 Filename: "{app}\QuoteMasterCLI.exe"; Parameters: "--init-data"; Flags: runhidden waituntilterminated; StatusMsg: "Preparing your customer list..."
+Filename: "{app}\QuoteMaster.exe"; Parameters: "--activate-wizard"; Description: "Activate the MILAB private data package now (needs the .qmdata file)"; Flags: nowait postinstall skipifsilent unchecked
 Filename: "{app}\QuoteMaster.exe"; Description: "Start QuoteMaster now"; Flags: nowait postinstall skipifsilent
 
 [Code]

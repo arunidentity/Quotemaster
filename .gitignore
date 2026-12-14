@@ -20,3 +20,8 @@ seed/customers_seed.json
 
 # Private starter pack, built locally
 MILAB-QuoteMaster-Data.zip
+
+# 2.6.0 private data packages hold real customer, price and quotation data: never commit them
+*.qmdata
+MILAB-Private-Data*
+history_sources/
