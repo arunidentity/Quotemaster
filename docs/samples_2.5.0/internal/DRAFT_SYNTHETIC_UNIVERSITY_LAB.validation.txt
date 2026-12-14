@@ -1,0 +1,14 @@
+QuoteMaster V2 - INTERNAL validation (not for the customer)
+============================================================
+Quotation pending   state: DRAFT
+Release traffic light: RED   audit chain intact: True
+
+MAIN OFFER: 3 priced line(s) | subtotal 685.00 | VAT 34.25 | total 719.25 AED
+Margin: unverifiable (no verified landed cost); 3 line(s) unverified; policy minimum 15%
+
+FINDINGS
+  RED   MISSING_META: Quotation number is missing.
+  AMBER MARGIN_UNVERIFIABLE: Margin unverifiable; price approval required for line(s) 1, 2, 3 (no verified landed cost).
+  AMBER RFQ_QTY_MISSING: Line 1: requested quantity/UOM not recorded.
+  AMBER RFQ_QTY_MISSING: Line 2: requested quantity/UOM not recorded.
+  AMBER RFQ_QTY_MISSING: Line 3: requested quantity/UOM not recorded.

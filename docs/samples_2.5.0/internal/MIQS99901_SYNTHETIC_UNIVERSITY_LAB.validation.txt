@@ -1,0 +1,30 @@
+QuoteMaster V2 - INTERNAL validation (not for the customer)
+============================================================
+Quotation MIQS99901   state: DRAFT
+Release traffic light: AMBER   audit chain intact: True
+
+MAIN OFFER: 18 priced line(s) | subtotal 3,904.50 | VAT 195.23 | total 4,099.73 AED
+ALTERNATIVE (ALT) - kept separate, NOT in the summary: subtotal 28.00 AED
+Margin: unverifiable (no verified landed cost); 18 line(s) unverified; policy minimum 15%
+
+FINDINGS
+  AMBER MARGIN_UNVERIFIABLE: Margin unverifiable; price approval required for line(s) 1, 2, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18 (no verified landed cost).
+  AMBER RFQ_QTY_MISSING: Line 1: requested quantity/UOM not recorded.
+  AMBER RFQ_QTY_MISSING: Line 2: requested quantity/UOM not recorded.
+  AMBER RFQ_QTY_MISSING: Line 2 (alternative): requested quantity/UOM not recorded.
+  AMBER RFQ_QTY_MISSING: Line 3: requested quantity/UOM not recorded.
+  AMBER RFQ_QTY_MISSING: Line 4: requested quantity/UOM not recorded.
+  AMBER RFQ_QTY_MISSING: Line 5: requested quantity/UOM not recorded.
+  AMBER RFQ_QTY_MISSING: Line 6: requested quantity/UOM not recorded.
+  AMBER RFQ_QTY_MISSING: Line 7: requested quantity/UOM not recorded.
+  AMBER RFQ_QTY_MISSING: Line 8: requested quantity/UOM not recorded.
+  AMBER RFQ_QTY_MISSING: Line 9: requested quantity/UOM not recorded.
+  AMBER RFQ_QTY_MISSING: Line 10: requested quantity/UOM not recorded.
+  AMBER RFQ_QTY_MISSING: Line 11: requested quantity/UOM not recorded.
+  AMBER RFQ_QTY_MISSING: Line 12: requested quantity/UOM not recorded.
+  AMBER RFQ_QTY_MISSING: Line 13: requested quantity/UOM not recorded.
+  AMBER RFQ_QTY_MISSING: Line 14: requested quantity/UOM not recorded.
+  AMBER RFQ_QTY_MISSING: Line 15: requested quantity/UOM not recorded.
+  AMBER RFQ_QTY_MISSING: Line 16: requested quantity/UOM not recorded.
+  AMBER RFQ_QTY_MISSING: Line 17: requested quantity/UOM not recorded.
+  AMBER RFQ_QTY_MISSING: Line 18: requested quantity/UOM not recorded.
