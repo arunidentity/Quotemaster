@@ -15,4 +15,4 @@
 | 12 | Tesseract test fails on Linux CI container only; Windows bundles it | info | environmental |
 | 13 | CI does not yet publish a source ZIP or a portable ZIP release asset (portable folder is an artifact) | low | open |
 | 14 | Windows high-DPI and 4K layout checked only by automated screenshots | medium | open - visual check |
-Skipped tests on Windows (33): 30 need private reference data, 1 legacy v1.1 file check, 2 environment-dependent; none hides a failure.
+Skipped tests on Windows (33, run 49364405715): 32 need private reference data that is deliberately not in the repository, 1 needs legacy v1.1 files. The 4 LibreOffice-dependent tests that were skipped earlier now run and pass. None hides a failure.
