@@ -21,3 +21,13 @@ class Pagination(unittest.TestCase):
             self.assertEqual(text.count(word), 28, word)
         self.assertEqual(text.count("SYN-"), 19)
         self.assertIn("4,099.73", text)
+
+    def test_short_quote_keeps_signature_with_terms(self):
+        job = samples()["S1_one_page"]
+        with tempfile.TemporaryDirectory() as folder:
+            path = pdfdoc.build(job, Path(folder) / "short.pdf", label="DRAFT")
+            pages = [page.extract_text() for page in PdfReader(str(path)).pages]
+        self.assertEqual(len(pages), 1)
+        self.assertIn("SYN-RB250", pages[0])
+        self.assertIn("719.25", pages[0])
+        self.assertIn("Kind regards", pages[0])
