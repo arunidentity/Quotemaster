@@ -1,4 +1,5 @@
 """Exercise the same activation entry point that the Windows CLI packages."""
+from contextlib import closing
 import json
 import os
 import sqlite3
@@ -30,7 +31,7 @@ class ActivationCLI(TestCase):
                 return proc.stdout
 
             def counts():
-                with sqlite3.connect(home / "quotemaster.db") as db:
+                with closing(sqlite3.connect(home / "quotemaster.db")) as db:
                     return tuple(
                         db.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
                         for t in ("customers", "hist_quotes", "invoice_history", "import_batches")
