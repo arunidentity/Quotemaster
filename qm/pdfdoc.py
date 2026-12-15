@@ -103,14 +103,14 @@ def _styles():
     reg, bold = fonts()
     S = {}
     S["title"] = ParagraphStyle("t", fontName=bold, fontSize=22, leading=26, textColor=NAVY)
-    S["body"] = ParagraphStyle("b", fontName=reg, fontSize=11, leading=13.4, textColor=INK)
+    S["body"] = ParagraphStyle("b", fontName=reg, fontSize=11, leading=12.6, textColor=INK)
     S["bold"] = ParagraphStyle("bb", parent=S["body"], fontName=bold)
     S["navy"] = ParagraphStyle("n", parent=S["bold"], textColor=NAVY)
     S["orange"] = ParagraphStyle("o", parent=S["bold"], textColor=ORANGE)
     S["head"] = ParagraphStyle("h", parent=S["bold"], textColor=colors.white, fontSize=9.5, leading=11.5, alignment=TA_CENTER)
     S["headl"] = ParagraphStyle("hl", parent=S["head"], alignment=0)
     S["c"] = ParagraphStyle("c", parent=S["bold"], alignment=TA_CENTER)
-    S["cn"] = ParagraphStyle("cn", parent=S["navy"], alignment=TA_CENTER, fontSize=10.5, leading=12.6)
+    S["cn"] = ParagraphStyle("cn", parent=S["navy"], alignment=TA_CENTER, fontSize=9.5, leading=11.5)
     S["co"] = ParagraphStyle("co", parent=S["orange"], alignment=TA_CENTER)
     S["r"] = ParagraphStyle("r", parent=S["navy"], alignment=TA_RIGHT)
     S["small"] = ParagraphStyle("s", parent=S["body"], fontSize=9.5, leading=11.5)
@@ -173,7 +173,7 @@ def build(job, out_path, label=None, asset=DE.ASSET):
     story = []
     # --- title
     story.append(Paragraph("QUOTATION" + (f' <font size="10" color="#EF7E22">&nbsp;-&nbsp; {escape(label)}</font>' if label else ""), S["title"]))
-    story.append(Spacer(1, 3 * mm))
+    story.append(Spacer(1, 2 * mm))
     # --- box
     left = [_p("PREPARED FOR", S["orange"]), _p(meta.get("customer") or "[CUSTOMER NAME TO BE CONFIRMED]", S["body"])]
     if meta.get("address"):
@@ -228,14 +228,15 @@ def build(job, out_path, label=None, asset=DE.ASSET):
                      _p(fmt_qty(ln["qty"]) if ln["qty"] is not None else "", S["c"]), _desc(it, ln, S), cat, _p(price, S["c"]), _p(amount, S["c"])])
     # Let a specification longer than one frame continue on the next page.
     # Narrow headers need the full column width to keep UOM and QTY intact.
-    style.extend([("LEFTPADDING", (1, 0), (2, 0), 1), ("RIGHTPADDING", (1, 0), (2, 0), 1)])
+    for start, end in ((1, 2), (4, 4)):
+        style.extend([("LEFTPADDING", (start, 0), (end, -1), 1), ("RIGHTPADDING", (start, 0), (end, -1), 1)])
     t = Table(rows, colWidths=widths, repeatRows=1, splitByRow=1, splitInRow=1)
     t.setStyle(TableStyle(style))
     story.append(t)
     # --- summary
     m, vat = calc["main"], calc["vat_rate"]
     vtxt = f"{vat.normalize():f}" if vat is not None else None
-    story.append(Spacer(1, 2.5 * mm))
+    story.append(Spacer(1, 1.8 * mm))
     vat_only = DM.totals_mode(meta) == "vat_note"
     sumblock = ([Paragraph(DM.vat_note(calc), ParagraphStyle("vn", parent=S["orange"], alignment=TA_CENTER, fontSize=11))] if vat_only else
                 [Paragraph(("%02d  /  " % (len(groups) + 1) if groups else "") + "COMMERCIAL SUMMARY", S["orange"]), Spacer(1, 1.5 * mm)])
@@ -245,7 +246,7 @@ def build(job, out_path, label=None, asset=DE.ASSET):
               _p(fmt(m["total"]) or "Pending", ParagraphStyle("tr", parent=S["r"], textColor=colors.white))]]
     st_ = Table(srows, colWidths=[CONTENT_W / 2] * 2)
     st_.setStyle(TableStyle([("BOX", (0, 0), (-1, -1), 1.1, INK), ("INNERGRID", (0, 0), (-1, -1), 1.1, INK), ("BACKGROUND", (0, 0), (0, -1), PALE),
-                             ("BACKGROUND", (0, 2), (-1, 2), NAVY), ("TOPPADDING", (0, 0), (-1, -1), 2), ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
+                             ("BACKGROUND", (0, 2), (-1, 2), NAVY), ("TOPPADDING", (0, 0), (-1, -1), 1), ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
                              ("LEFTPADDING", (0, 0), (-1, -1), 7), ("RIGHTPADDING", (0, 0), (-1, -1), 7)]))
     if not vat_only:
         sumblock.append(st_)
@@ -260,16 +261,16 @@ def build(job, out_path, label=None, asset=DE.ASSET):
     trows = [[_p(lab, S["navy"]), _p(val or "To be confirmed", S["bold"])] for lab, val in terms if val or lab in ("DELIVERY", "PAYMENT", "VALIDITY")]
     tt = Table(trows, colWidths=[CONTENT_W / 2] * 2)
     tt.setStyle(TableStyle([("BOX", (0, 0), (-1, -1), 1.1, INK), ("INNERGRID", (0, 0), (-1, -1), 1.1, INK), ("BACKGROUND", (0, 0), (0, -1), PALE),
-                            ("TOPPADDING", (0, 0), (-1, -1), 2), ("BOTTOMPADDING", (0, 0), (-1, -1), 3), ("LEFTPADDING", (0, 0), (-1, -1), 7)]))
-    story.append(Spacer(1, 2.5 * mm))
+                            ("TOPPADDING", (0, 0), (-1, -1), 1), ("BOTTOMPADDING", (0, 0), (-1, -1), 2), ("LEFTPADDING", (0, 0), (-1, -1), 7)]))
+    story.append(Spacer(1, 1.8 * mm))
     story.append(KeepTogether([Paragraph("COMMERCIAL TERMS", S["orange"]), Spacer(1, 1.5 * mm), tt]))
     # --- closing, signature and logos (kept together: the signature never sits alone on a page, logos always follow it)
     logos = Table([[Image(io.BytesIO(media["image1.jpg"]), width=38 * mm, height=38 * mm * 58 / 336),
                     Image(io.BytesIO(media["image2.png"]), width=30 * mm, height=30 * mm * 51 / 223),
                     Image(io.BytesIO(media["image3.jpg"]), width=11 * mm, height=11 * mm * 236 / 247)]], colWidths=[46 * mm, 38 * mm, 18 * mm], hAlign="LEFT")
     logos.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("LEFTPADDING", (0, 0), (-1, -1), 0)]))
-    story.append(KeepTogether([Spacer(1, 3 * mm), _p("We trust you will find our offer of interest and look forward to receiving your order.", S["body"]),
+    story.append(KeepTogether([Spacer(1, 2 * mm), _p("We trust you will find our offer of interest and look forward to receiving your order.", S["body"]),
                                _p("Kind regards,", S["body"]), Spacer(1, 1 * mm), _p(meta.get("sign_name") or "", S["navy"]),
-                               _p(meta.get("sign_detail") or "", S["orange"]), Spacer(1, 2.5 * mm), logos]))
+                               _p(meta.get("sign_detail") or "", S["orange"]), Spacer(1, 1.8 * mm), logos]))
     doc.build(story, canvasmaker=lambda *a, **k: _Numbered(*a, footer_name=short, **k))
     return out_path
