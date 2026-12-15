@@ -8,11 +8,12 @@ import tempfile
 from pathlib import Path
 from unittest import TestCase
 
-from tests.test_v260_activation import ROOT, synthetic_dir
+from tests.test_v260_activation import ROOT, synthetic_dir, tearDownModule as cleanup_synthetic
 
 
 class ActivationCLI(TestCase):
     def test_preview_confirm_restart_repeat_and_restore(self):
+        self.addCleanup(cleanup_synthetic)
         with tempfile.TemporaryDirectory(prefix="qm_cli_test_") as tmp:
             root = Path(tmp)
             home = root / "home"
