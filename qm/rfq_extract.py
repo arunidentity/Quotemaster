@@ -176,6 +176,13 @@ def find_codes(text, brand_spans=()):
             c = None                              # bare word without ':' or 'No' is ordinary text ('model 701 N')
         if c and not is_unit(c):
             add(c, m.start(), m.end(), 0.97, True)
+    # Keep multi-token model identifiers together after a known brand.
+    # Require a model-like prefix and a boundary that excludes capacities and quantities.
+    for _, end in brand_spans:
+        model = re.match(r"\s+([A-Z]{1,4}-[A-Z]{2,8}\s+[A-Z]{1,4}\s+\d{1,4}[A-Z]?)"
+                         r"(?=\s*(?:$|[,;]|(?i:or equivalent|qty)\b))", text[end:])
+        if model:
+            add(model[1], end + model.start(1), end + model.end(1), 0.88, False)
     segs = _segments(text)
     for s, e in segs:          # a whole separated piece made of digit groups: '21 106 44', '0030 120.094'
         piece = text[s:e]
