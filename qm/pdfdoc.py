@@ -30,7 +30,7 @@ from .workflow import release_label
 NAVY, ORANGE, INK = colors.HexColor("#1A3046"), colors.HexColor("#EF7E22"), colors.HexColor("#111111")
 PALE, CREAM, EDGE = colors.HexColor("#F5F8FA"), colors.HexColor("#FDF1E5"), colors.HexColor("#293D50")
 PAGE_W, PAGE_H = A4
-MARGIN_X, TOP_FIRST, TOP_LATER, BOTTOM = 14 * mm, 46 * mm, 24 * mm, 21 * mm
+MARGIN_X, TOP_FIRST, TOP_LATER, BOTTOM = 14 * mm, 46 * mm, 24 * mm, 25 * mm
 CONTENT_W = PAGE_W - 2 * MARGIN_X
 _FONTS = {}
 
@@ -157,7 +157,7 @@ def build(job, out_path, label=None, asset=DE.ASSET):
         c.setFont(bold, 7.5)
         c.drawString(MARGIN_X + 11 * mm, PAGE_H - 14 * mm, "  SCIENTIFIC & LABORATORY EQUIPMENT TRADING L.L.C.")
         c.setFont(bold, 8.5)
-        c.drawRightString(PAGE_W - MARGIN_X, PAGE_H - 14 * mm, "QUOTATION")
+        c.drawRightString(PAGE_W - MARGIN_X, PAGE_H - 14 * mm, "QUOTATION" + (" - " + label if label else ""))
         c.setStrokeColor(ORANGE)
         c.setLineWidth(1.4)
         c.line(MARGIN_X, PAGE_H - 16.5 * mm, PAGE_W - MARGIN_X, PAGE_H - 16.5 * mm)
@@ -226,7 +226,10 @@ def build(job, out_path, label=None, asset=DE.ASSET):
         uom_sz = {24: 11, 20: 9.5, 17: 8}[DE._uom_sz(it.get("uom", ""))]
         rows.append([_p(no, S["co"]), Paragraph(escape(it.get("uom", "")), ParagraphStyle("u", parent=S["c"], fontSize=uom_sz, leading=uom_sz + 2)),
                      _p(fmt_qty(ln["qty"]) if ln["qty"] is not None else "", S["c"]), _desc(it, ln, S), cat, _p(price, S["c"]), _p(amount, S["c"])])
-    t = Table(rows, colWidths=widths, repeatRows=1, splitByRow=1)
+    # Let a specification longer than one frame continue on the next page.
+    # Narrow headers need the full column width to keep UOM and QTY intact.
+    style.extend([("LEFTPADDING", (1, 0), (2, 0), 1), ("RIGHTPADDING", (1, 0), (2, 0), 1)])
+    t = Table(rows, colWidths=widths, repeatRows=1, splitByRow=1, splitInRow=1)
     t.setStyle(TableStyle(style))
     story.append(t)
     # --- summary
