@@ -30,7 +30,7 @@ def synthetic_dir():
 
 def tearDownModule():
     if "d" in _SYN:
-        shutil.rmtree(_SYN["d"], ignore_errors=True)
+        shutil.rmtree(_SYN.pop("d"), ignore_errors=True)
 
 
 class Base(unittest.TestCase):
