@@ -266,7 +266,7 @@ def main(argv=None):
             out = privpack.build_package(files, a.build_private_package)
             print(f"package {out} ({out.stat().st_size // 1024} KB): {len(files)} files, {len(skipped)} left out")
             return 0
-        from qm import accounts, activation
+        from qm import accounts, activation, db as qdb
         st = maintenance.startup(a.db)
         if not st["ok"]:
             print("FATAL:", st["message"]); return 2
